@@ -1,91 +1,91 @@
-import { Bell, CircleUserRound, Menu, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { View } from '../App';
-import { Kbd } from './ui';
+import { isDemoSignedIn } from '../lib/demoAuth';
 
-/** One dark command bar: brand, working search, real queue count, account menu.
- *  No fake status pills, no marketing tags. */
 export function TopBar({
-  pendingCount,
-  onOpenSearch,
+  email,
   onNavigate,
-  onOpenMobileNav,
+  onSignOut,
 }: {
-  pendingCount: number;
-  onOpenSearch: () => void;
+  email: string | null;
   onNavigate: (view: View) => void;
-  onOpenMobileNav: () => void;
+  onSignOut: () => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b border-white/10 bg-[#111111] px-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:gap-3 sm:px-4 lg:px-5">
-      <button
-        type="button"
-        onClick={onOpenMobileNav}
-        aria-label="Open navigation"
-        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none md:hidden"
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-4 lg:px-6">
+      <a
+        href="/app"
+        onClick={(event) => {
+          event.preventDefault();
+          onNavigate('review');
+        }}
+        aria-label="Mailroom Review"
+        className="flex min-h-8 shrink-0 items-center rounded-lg px-1 focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
       >
-        <Menu className="h-4.5 w-4.5" strokeWidth={1.75} />
-      </button>
+        <img src="/mailroom-logo.svg" alt="Mailroom" className="h-[18px] w-auto" />
+      </a>
 
-      <button
-        type="button"
-        onClick={() => onNavigate('dashboard')}
-        className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
-        aria-label="Mailroom home"
-      >
-        <img
-          src="/mailroom-wordmark.png"
-          alt="Mailroom"
-          className="h-[18px] w-[102px] shrink-0 object-contain"
-        />
-      </button>
-
-      <div className="flex min-w-0 flex-1 justify-center px-1 sm:px-4">
+      <div ref={rootRef} className="relative">
         <button
           type="button"
-          onClick={onOpenSearch}
-          className="group flex h-9 w-full max-w-[540px] cursor-pointer items-center gap-2.5 rounded-[10px] border border-white/10 bg-white/[0.055] px-3 text-left transition-colors hover:border-white/20 hover:bg-white/[0.085] focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="flex h-8 max-w-[220px] cursor-pointer items-center rounded-lg px-2 text-[14px] text-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
         >
-          <Search className="h-4 w-4 shrink-0 text-white/40" strokeWidth={1.75} />
-          <span className="hidden flex-1 truncate text-[12.5px] text-white/45 sm:block">
-            Search mail, drafts, and pages…
-          </span>
-          <span className="flex flex-1 text-[12.5px] text-white/45 sm:hidden">Search</span>
-          <span className="hidden items-center gap-1 sm:flex">
-            <Kbd tone="dark">⌘</Kbd>
-            <Kbd tone="dark">K</Kbd>
-          </span>
+          <span className="truncate">{email ?? 'Account'}</span>
         </button>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onNavigate('queue')}
-          aria-label={
-            pendingCount > 0
-              ? `${pendingCount} drafts waiting for review`
-              : 'Approval queue'
-          }
-          title="Approval queue"
-          className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-white/65 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
-        >
-          <Bell className="h-4 w-4" strokeWidth={1.75} />
-          {pendingCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal px-1 text-[9px] font-semibold text-white ring-2 ring-[#111111]">
-              {pendingCount > 9 ? '9+' : pendingCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('settings')}
-          title="Settings"
-          aria-label="Settings"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-white/65 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
-        >
-          <CircleUserRound className="h-[18px] w-[18px]" strokeWidth={1.6} />
-        </button>
+        {open && (
+          <div
+            role="menu"
+            className="animate-pop absolute top-full right-0 z-30 mt-1 min-w-[200px] rounded-xl border border-border bg-[#141414] p-1 shadow-pop"
+          >
+            <p className="truncate px-3 py-2 text-[12px] text-muted">
+              {email ?? (isDemoSignedIn() ? 'Demo' : 'Signed in')}
+            </p>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onNavigate('settings');
+              }}
+              className="flex min-h-8 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[14px] text-body transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+            >
+              Settings
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onSignOut();
+              }}
+              className="flex min-h-8 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[14px] text-body transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+            >
+              Log out
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

@@ -229,7 +229,10 @@ export const api = {
     return unwrapDraft(data);
   },
 
-  startRun: () => req<{ run_id: string; status: string }>('/api/runs', { method: 'POST' }),
+  startRun: () =>
+    req<{ run_id: string; status: string; jobs_processed?: number }>('/api/runs', {
+      method: 'POST',
+    }),
   getRun: (id: string) => req<Run>(`/api/runs/${encodeURIComponent(id)}`),
 
   listKb: () => req<{ docs: KbDoc[] }>('/api/kb'),

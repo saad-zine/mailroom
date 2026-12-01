@@ -2,7 +2,7 @@
 
 /* ==========================================================================
    Mailroom — type system
-   Inter for interface + display, Geist Mono for labels and figures.
+   Inter for interface + display, Geist Mono for addresses and shortcuts.
    Self-hosted latin subsets; no third-party font requests at runtime.
    ========================================================================== */
 
@@ -24,38 +24,23 @@
 
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Mailroom — premium workspace palette */
-  --color-ink: #f7f7f5;
-  --color-body: #e2e2df;
-  --color-muted: #a2a2a0;
-  --color-faint: #777875;
-  --color-paper: #151515;
+  --color-ink: #f2f2f2;
+  --color-body: #d0d0d0;
+  --color-muted: #9a9a9a;
+  --color-faint: #6b6b6b;
+  --color-paper: #101010;
   --color-canvas: #0a0a0a;
-  --color-wash: #1b1b1b;
-  --color-border: #292929;
-  --color-border-strong: #3a3a3a;
+  --color-wash: #151515;
+  --color-border: #232323;
+  --color-border-strong: #333333;
 
-  --color-teal: #58cbb5;
-  --color-teal-deep: #2a9c88;
-  --color-tint-teal: rgba(53, 190, 165, 0.13);
+  --color-ok: #3ecf8e;
+  --color-warn: #e0a63a;
+  --color-bad: #e5534b;
 
-  --color-success: #6fd49c;
-  --color-tint-success: rgba(66, 185, 111, 0.13);
-  --color-warning: #f3bd70;
-  --color-tint-warning: rgba(237, 166, 64, 0.13);
-  --color-error: #ff8a7e;
-  --color-tint-error: rgba(228, 83, 69, 0.14);
-  --color-info: #8bb2ff;
-  --color-tint-info: rgba(88, 132, 233, 0.14);
-  --color-neutral-tint: #202020;
-
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 12px -2px rgba(0, 0, 0, 0.28);
-  --shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.18);
-  --shadow-pop: 0 28px 70px -18px rgba(0, 0, 0, 0.68), 0 10px 24px -12px rgba(0, 0, 0, 0.36);
+  --shadow-pop: 0 24px 60px -16px rgba(0, 0, 0, 0.7), 0 8px 20px -12px rgba(0, 0, 0, 0.4);
 }
 
 html {
@@ -79,7 +64,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* The landing page owns a near-black field; the app stays light. */
+/* The landing page owns the near-black field. */
 html:has(.lp),
 body:has(.lp) {
   background: #0a0a0a;
@@ -87,13 +72,13 @@ body:has(.lp) {
 }
 
 ::selection {
-  background: rgba(15, 122, 109, 0.16);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 /* Slim, quiet scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a3a3a transparent;
+  scrollbar-color: #333333 transparent;
 }
 
 ::-webkit-scrollbar {
@@ -106,47 +91,16 @@ body:has(.lp) {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #3a3a3a;
+  background: #333333;
   border: 3px solid transparent;
   background-clip: content-box;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555555;
+  background: #4a4a4a;
   border: 3px solid transparent;
   background-clip: content-box;
-}
-
-/* ---------- Texture + motion helpers ---------- */
-
-.dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
-.dot-grid-light {
-  background-image: radial-gradient(rgba(21, 23, 28, 0.08) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
-
-.text-balance {
-  text-wrap: balance;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @keyframes pop {
@@ -169,235 +123,16 @@ body:has(.lp) {
   }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
-}
-
-@keyframes soft-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
-  }
-  50% {
-    opacity: 0.9;
-    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0);
-  }
-}
-
-.animate-rise {
-  animation: rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .animate-pop {
-  animation: pop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop 0.16s ease-out both;
 }
 
 .animate-fade {
-  animation: fade 0.2s ease both;
-}
-
-.live-dot {
-  animation: soft-pulse 2.4s ease-in-out infinite;
+  animation: fade 0.16s ease-out both;
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #181818 25%, #242424 37%, #181818 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.4s ease infinite;
-}
-
-/* Layered card edge — a hairline highlight on top of the ring */
-.card-edge {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 1px 2px rgba(20, 23, 28, 0.04),
-    0 2px 8px -2px rgba(20, 23, 28, 0.06);
-}
-
-/* Clip long previews in the draft cards */
-.clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* ------------------------------------------------------------------ auth
-   x.ai-style account screen: one narrow column, no provider logo spam. */
-.auth-page {
-  --auth-bg: rgba(5, 5, 5, 0.94);
-  --auth-card: #151515;
-  --auth-line: rgba(255, 255, 255, 0.1);
-  --auth-muted: rgba(255, 255, 255, 0.6);
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  min-height: 100dvh;
-  flex-direction: column;
-  background: var(--auth-bg);
-  color: #ffffff;
-  font-family: var(--font-sans);
-  backdrop-filter: blur(14px);
-}
-
-.auth-header {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px clamp(20px, 4vw, 32px);
-}
-
-.auth-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.2px;
-  text-decoration: none;
-}
-
-.auth-context {
-  padding: 6px 12px;
-  border: 1px solid var(--auth-line);
-  border-radius: 999px;
-  color: var(--auth-muted);
-  font-size: 13px;
-  text-decoration: none;
-  transition: color 0.2s ease, background 0.2s ease;
-}
-
-.auth-context:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.auth-main {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: 88px 20px 32px;
-}
-
-.auth-card {
-  display: flex;
-  width: 100%;
-  max-width: 27rem;
-  flex-direction: column;
-  gap: 18px;
-  padding: clamp(26px, 5vw, 40px);
-  border: 1px solid var(--auth-line);
-  border-radius: 24px;
-  background: var(--auth-card);
-  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.5);
-}
-
-.auth-card h1 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.5px;
-  text-align: center;
-  text-wrap: balance;
-}
-
-.auth-note {
-  margin: -6px 0 0;
-  color: var(--auth-muted);
-  font-size: 13px;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.auth-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.auth-fields label {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.auth-fields label > span {
-  color: var(--auth-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.auth-fields input {
-  height: 44px;
-  width: 100%;
-  border: 1px solid var(--auth-line);
-  border-radius: 12px;
-  background: var(--auth-card);
-  color: #ffffff;
-  padding: 0 14px;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.auth-fields input::placeholder {
-  color: rgba(255, 255, 255, 0.32);
-}
-
-.auth-fields input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: #202020;
-}
-
-.auth-submit {
-  height: 44px;
-  width: 100%;
-  border: 0;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #0a0a0a;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 500;
-  transition: opacity 0.2s ease;
-}
-
-.auth-submit:hover {
-  opacity: 0.88;
-}
-
-.auth-switch {
-  margin: 0;
-  color: var(--auth-muted);
-  font-size: 13px;
-  text-align: center;
-}
-
-.auth-switch button {
-  border: 0;
-  background: none;
-  color: #ffffff;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: inherit;
-  padding: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  background: #1a1a1a;
 }
 
 @media (prefers-reduced-motion: reduce) {
