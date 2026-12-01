@@ -193,7 +193,7 @@ export function KnowledgeBase() {
             <ul>
               {uploadingName && (
                 <li className="flex h-11 items-center gap-3 border-b border-border/70">
-                  <span className="min-w-0 flex-1 truncate text-[16px] leading-5 text-ink">
+                  <span className="min-w-0 flex-1 truncate text-[16px] leading-5 font-medium text-ink">
                     {uploadingName}
                   </span>
                   <span className="flex items-center gap-2 text-[12px] text-muted">
@@ -208,7 +208,7 @@ export function KnowledgeBase() {
                   className="flex h-11 items-center gap-3 border-b border-border/70"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] leading-5 text-ink">
+                    <span className="block truncate text-[16px] leading-5 font-medium text-ink">
                       {doc.name}
                     </span>
                     <span className="block text-[12px] leading-4 text-muted">

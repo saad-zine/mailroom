@@ -89,7 +89,7 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
                       <span className="w-[110px] shrink-0 truncate text-[12px] text-muted sm:w-[148px]">
                         {run.started_at ? formatDateTime(run.started_at) : '—'}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-[16px] leading-5 text-ink">
+                      <span className="min-w-0 flex-1 truncate text-[16px] leading-5 font-medium text-ink">
                         {run.emails} {run.emails === 1 ? 'email' : 'emails'}
                       </span>
                       <span className="flex shrink-0 items-center gap-2 text-[12px] text-muted">
