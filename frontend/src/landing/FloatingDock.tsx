@@ -20,6 +20,7 @@ type FloatingDockProps = {
   active: string;
   onNavigate: (href: string) => void;
   actions?: ReactNode;
+  scrolled?: boolean;
 };
 
 type DragState = {
@@ -35,7 +36,13 @@ type DragState = {
   active: boolean;
 };
 
-export default function FloatingDock({ items, active, onNavigate, actions }: FloatingDockProps) {
+export default function FloatingDock({
+  items,
+  active,
+  onNavigate,
+  actions,
+  scrolled = false,
+}: FloatingDockProps) {
   const pillRef = useRef<HTMLElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
@@ -99,6 +106,7 @@ export default function FloatingDock({ items, active, onNavigate, actions }: Flo
   }, []);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (scrolled) return;
     if (event.button !== 0 || !event.isPrimary) return;
     const pill = pillRef.current;
     if (!pill) return;
@@ -131,7 +139,7 @@ export default function FloatingDock({ items, active, onNavigate, actions }: Flo
   } as CSSProperties;
 
   return (
-    <div className={`lp-dock${dragging ? ' is-dragging' : ''}`} style={style}>
+    <div className={`lp-dock${dragging ? ' is-dragging' : ''}${scrolled ? ' is-scrolled' : ''}`} style={style}>
       <span className="lp-sr-only" role="status" aria-live="polite">
         Navigation docked at the top.
       </span>

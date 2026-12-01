@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import FloatingDock from './FloatingDock';
-import { isDemoSignedIn, signInDemo } from '../lib/demoAuth';
-import { authEnabled, storeToken, supabase } from '../lib/supabase';
+import { isDemoSignedIn } from '../lib/demoAuth';
 import './landing.css';
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+const subscribeReducedMotion = (onChange: () => void) => {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+
+const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 
 const NAV = [
   { href: '#top', label: 'Overview' },
@@ -41,146 +49,14 @@ const STEPS = [
 ];
 
 const PRIVACY = ['Mailroom never sends email.'];
-
-function LoginDialog({ onClose }: { onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-    };
-  }, []);
-
-  const isSignin = mode === 'signin';
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      if (authEnabled && supabase) {
-        if (isSignin) {
-          const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-          if (authError) throw authError;
-        } else {
-          const { data, error: authError } = await supabase.auth.signUp({ email, password });
-          if (authError) throw authError;
-          if (!data.session) {
-            setError('Check your email to confirm the account.');
-            return;
-          }
-          storeToken(data.session.access_token);
-        }
-      } else {
-        signInDemo();
-      }
-      window.location.assign('/app');
-    } catch {
-      setError('Wrong email or password.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className="lp-dialog lp-auth-dialog"
-      aria-labelledby="lp-auth-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <button className="lp-dialog-close" type="button" aria-label="Close" onClick={onClose}>
-        <X size={16} strokeWidth={1.5} />
-      </button>
-
-      <h2 id="lp-auth-title">{isSignin ? 'Log in' : 'Create account'}</h2>
-
-      <form className="lp-auth-form" onSubmit={submit}>
-        <label className="lp-auth-field">
-          <span>Email</span>
-          <input
-            type="email"
-            name="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-            autoFocus
-          />
-        </label>
-
-        <label className="lp-auth-field">
-          <span>Password</span>
-          <span className="lp-auth-password">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              autoComplete={isSignin ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-            <button
-              className="lp-auth-eye"
-              type="button"
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              onClick={() => setShowPassword((value) => !value)}
-            >
-              {showPassword ? (
-                <EyeOff size={16} strokeWidth={1.5} />
-              ) : (
-                <Eye size={16} strokeWidth={1.5} />
-              )}
-            </button>
-          </span>
-        </label>
-
-        {error && (
-          <p className="lp-auth-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <button className="lp-btn lp-btn-solid lp-auth-submit" type="submit" disabled={busy}>
-          {busy ? 'Working…' : isSignin ? 'Log in' : 'Create account'}
-        </button>
-      </form>
-
-      <p className="lp-auth-switch">
-        {isSignin ? 'No account?' : 'Have an account?'}{' '}
-        <button
-          type="button"
-          onClick={() => {
-            setMode(isSignin ? 'signup' : 'signin');
-            setError(null);
-          }}
-        >
-          {isSignin ? 'Create one' : 'Log in'}
-        </button>
-      </p>
-
-      {!authEnabled && <p className="lp-auth-demo">Demo mode.</p>}
-    </dialog>
-  );
-}
-
 export default function Landing() {
   const [active, setActive] = useState('#top');
-  const [loginOpen, setLoginOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    () => false,
+  );
   const [signedIn] = useState(
     () => isDemoSignedIn() || Boolean(localStorage.getItem('mailroom_token')),
   );
@@ -197,33 +73,25 @@ export default function Landing() {
         if (section.node && section.node.offsetTop <= line) next = section.href;
       }
       setActive(next);
+      setScrolled(window.scrollY > 8);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const openWorkspace = () => {
-    if (signedIn) window.location.assign('/app');
-    else setLoginOpen(true);
-  };
-
   return (
     <div className="lp">
+      <div className={`lp-scroll-bar${scrolled ? ' is-visible' : ''}`} aria-hidden="true" />
       <FloatingDock
         items={NAV}
         active={active}
         onNavigate={setActive}
+        scrolled={scrolled}
         actions={
-          signedIn ? (
-            <a className="lp-head-action" href="/app">
-              Open workspace
-            </a>
-          ) : (
-            <button className="lp-head-action" type="button" onClick={() => setLoginOpen(true)}>
-              Sign in
-            </button>
-          )
+          <a className="lp-head-action" href="/app">
+            {signedIn ? 'Open workspace' : 'Sign in'}
+          </a>
         }
       />
 
@@ -235,13 +103,40 @@ export default function Landing() {
             for you.
           </p>
           <div className="lp-hero-actions">
-            <button className="lp-btn lp-btn-solid lp-btn-lg" type="button" onClick={openWorkspace}>
+            <a className="lp-btn lp-btn-solid lp-btn-lg" href="/app">
               Open workspace
-            </button>
+            </a>
             <a className="lp-btn lp-btn-card lp-btn-lg" href="#how">
               How it works
             </a>
           </div>
+        </div>
+
+        <div className="lp-hero-media">
+          {reducedMotion ? (
+            <img
+              className="lp-hero-poster"
+              src="/hero-poster.jpg"
+              width={1920}
+              height={1200}
+              alt=""
+            />
+          ) : (
+            <video
+              className="lp-hero-video"
+              poster="/hero-poster.jpg"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+              tabIndex={-1}
+            >
+              <source src="/hero.webm" type="video/webm" />
+              <source src="/hero.mp4" type="video/mp4" />
+            </video>
+          )}
         </div>
       </section>
 
@@ -290,8 +185,6 @@ export default function Landing() {
           <a href="#privacy">Privacy</a>
         </div>
       </footer>
-
-      {loginOpen && <LoginDialog onClose={() => setLoginOpen(false)} />}
     </div>
   );
 }

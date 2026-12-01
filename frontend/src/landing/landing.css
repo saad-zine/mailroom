@@ -127,6 +127,27 @@
   border-color: rgba(0, 0, 0, 0.55);
 }
 
+/* ---------------------------------------------------------------- scrolled bar */
+.lp-scroll-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 89;
+  height: 64px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--field);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease-out;
+}
+
+.lp-scroll-bar.is-visible {
+  opacity: 1;
+}
+
+.lp section {
+  scroll-margin-top: 72px;
+}
+
 /* ---------------------------------------------------------------- floating dock */
 .lp-dock {
   position: fixed;
@@ -139,6 +160,11 @@
   user-select: none;
   -webkit-user-select: none;
   transform: translateX(-50%);
+  transition: transform 0.16s ease-out;
+}
+
+.lp-dock.is-scrolled {
+  transform: translate(-50%, -21px);
 }
 
 .lp-dock.is-dragging,
@@ -186,8 +212,19 @@
   user-select: none;
   -webkit-user-select: none;
   transform: translate3d(var(--dock-x, 0px), var(--dock-y, 0px), 0);
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.16s ease-out,
+    border-color 0.16s ease-out,
+    box-shadow 0.16s ease-out;
   will-change: transform;
+}
+
+.lp-dock.is-scrolled .lp-dock-nav {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
 }
 
 .lp-dock.is-dragging .lp-dock-nav {
@@ -208,7 +245,13 @@
   cursor: grab;
   transition:
     color 0.15s ease,
-    background 0.15s ease;
+    background 0.15s ease,
+    opacity 0.16s ease-out;
+}
+
+.lp-dock.is-scrolled .lp-dock-grip {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .lp-dock-grip:hover {
@@ -270,6 +313,11 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 0 0 1px rgba(0, 0, 0, 0.45),
     0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.lp-dock.is-scrolled .lp-dock-item.is-active {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
 }
 
 .lp-dock-dot {
@@ -345,6 +393,27 @@
   align-items: center;
   gap: 10px;
   margin-top: 4px;
+}
+
+.lp-hero-media {
+  width: min(1100px, calc(100% - var(--pad) * 2));
+  aspect-ratio: 16 / 10;
+  margin: clamp(40px, 5vw, 64px) auto 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent);
+  mask-image: linear-gradient(to bottom, black 70%, transparent);
+}
+
+.lp-hero-video,
+.lp-hero-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--bg);
 }
 
 /* ---------------------------------------------------------------- sections */
@@ -480,213 +549,6 @@
 
 .lp-footer-inner a:hover {
   color: var(--ink);
-}
-
-/* ---------------------------------------------------------------- dialogs */
-.lp-dialog {
-  position: fixed;
-  width: min(100% - 32px, 400px);
-  max-height: min(90dvh, 720px);
-  overflow-y: auto;
-  margin: auto;
-  padding: 28px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  background: #121212;
-  color: var(--ink);
-  box-shadow: 0 32px 100px rgba(0, 0, 0, 0.6);
-}
-
-.lp-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(8px);
-}
-
-.lp-dialog[open] {
-  animation: lp-dialog-in 0.16s ease-out both;
-}
-
-.lp-dialog-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 1px solid var(--rule-soft);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--ink-64);
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-
-.lp-dialog-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--ink);
-}
-
-.lp-dialog h2 {
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-/* ---------------------------------------------------------------- auth dialog */
-.lp-auth-dialog {
-  width: min(100% - 32px, 400px);
-  padding: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  background:
-    radial-gradient(120% 80% at 50% -10%, rgba(255, 255, 255, 0.08), transparent 62%),
-    radial-gradient(80% 60% at 0% 45%, rgba(255, 255, 255, 0.05), transparent 70%),
-    linear-gradient(180deg, #141416, #0a0a0b 72%);
-  box-shadow:
-    0 40px 120px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.lp-auth-dialog h2 {
-  padding-right: 32px;
-  margin-bottom: 22px;
-}
-
-.lp-auth-form {
-  display: grid;
-  gap: 14px;
-}
-
-.lp-auth-field {
-  display: grid;
-  gap: 6px;
-}
-
-.lp-auth-field > span:first-child {
-  color: var(--ink-64);
-  font-size: 12px;
-}
-
-.lp-auth-field input {
-  height: 44px;
-  width: 100%;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--ink);
-  font: 400 14px/1 var(--font-sans);
-  outline: none;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.lp-auth-field input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
-}
-
-.lp-auth-field input:-webkit-autofill {
-  -webkit-text-fill-color: var(--ink);
-  -webkit-box-shadow: 0 0 0 1000px #101012 inset;
-  caret-color: var(--ink);
-}
-
-.lp-auth-password {
-  position: relative;
-  display: block;
-}
-
-.lp-auth-password input {
-  padding-right: 42px;
-}
-
-.lp-auth-eye {
-  position: absolute;
-  top: 50%;
-  right: 5px;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  transform: translateY(-50%);
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink-48);
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background 0.15s ease;
-}
-
-.lp-auth-eye:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.lp-auth-error {
-  margin: 0;
-  color: #e5534b;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.lp-auth-submit {
-  width: 100%;
-  height: 44px;
-  margin-top: 4px;
-}
-
-.lp-auth-submit:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.lp-auth-switch {
-  margin: 18px 0 0;
-  color: var(--ink-64);
-  font-size: 13px;
-  text-align: center;
-}
-
-.lp-auth-switch button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.lp-auth-demo {
-  margin: 14px 0 0;
-  color: var(--ink-48);
-  font-size: 12px;
-  text-align: center;
-}
-
-@keyframes lp-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 /* ---------------------------------------------------------------- responsive */
