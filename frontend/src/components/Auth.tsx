@@ -31,8 +31,12 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
           }
           storeToken(data.session.access_token);
         }
-      } else {
+      } else if (import.meta.env.DEV) {
+        // Local dev only: no Supabase configured, let any credentials in.
         signInDemo();
+      } else {
+        setError('Authentication is not configured.');
+        return;
       }
       onSignedIn();
     } catch {
@@ -165,7 +169,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
               </button>
             </p>
 
-            {!authEnabled && <p className="mt-6 text-[12px] text-[#5c5c5c]">Demo mode.</p>}
+            {!authEnabled && import.meta.env.DEV && <p className="mt-6 text-[12px] text-[#5c5c5c]">Demo mode.</p>}
           </form>
         </div>
 
