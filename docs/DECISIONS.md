@@ -51,10 +51,13 @@ that claim.
 **Given up:** a deployed demo you can click into without setting up Supabase.
 That comes back in Phase 1 with real auth — which is the point.
 
-### 2026-12-02 — Naming: pending
-**Decision:** not made. Working name stays **Mailroom** until a candidate
-survives: (1) distance from Manus, the AI agent company — "Manos" fails this,
-one letter apart; (2) domain availability; (3) the name tells the
-approval-gate story.
-**Given up:** rebrand work is blocked on this, so the trailer and the deploy
-domain wait with it. Nothing else does.
+### 2026-12-05 — Naming: pending, leaning "Observer"
+**Decision:** not final. The candidate is **Observer** — a plain text wordmark,
+designed in-house, no icon. Working name stays **Mailroom** until the rebrand
+actually starts.
+**Constraints found:** every checked domain variant is taken — observer.com,
+observer.ai, observer.app, getobserver.com, useobserver.com, observerhq.com
+(DNS-checked 2026-12-05). If "Observer" is confirmed, the domain needs a
+different TLD or a modifier, or the name needs one more pass.
+**Given up:** nothing yet; rebrand work stays blocked on the backend working
+first, per the agreed order.
