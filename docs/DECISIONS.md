@@ -83,3 +83,25 @@ rewrites), so the 200k tokens/day cap binds long before the 1k requests/day
 cap. Ten concurrent users would also exhaust the 8k TPM allowance.
 **Given up:** a shared-key multi-user pilot. Per-user keys are the pilot's
 shape anyway (3-5 businesses), so this costs nothing real.
+
+### 2026-12-06 — Supersedes the entry above: no BYOK in v1
+**Decision:** BYOK is not part of v1, for anyone. The operator owns the model
+key; every workspace gets a daily email cap and a queue that pauses when the
+cap is reached. The shared free key stays a demo allocation only. BYOK can
+return later as a self-host option, never as the pilot's onboarding step.
+**Why:** the previous entry was wrong about the customer. A shop owner in
+Casablanca will not create a Groq account, copy an API key and paste it into a
+settings page to answer email — that is a developer workflow sold as a
+product feature. BYOK also moves the exact failure the product exists to
+prevent (a 429 mid-inbox) onto the least technical person in the chain. The
+roadmap's §3 "managed inference is out of scope for v1" is hereby a conscious
+deviation, recorded rather than quietly ignored: managed inference is the v1
+default.
+**Given up:** the free ride on other people's quotas. At ~5-8k tokens per
+email, one free 200k TPD key serves roughly 25-40 emails/day *in total* —
+enough for the demo and one small pilot shop, not five. Above that the
+operator pays Groq directly (pilot volume is single-digit dollars per month at
+current gpt-oss-20b pricing; re-check the price page before promising it).
+Per-workspace caps (start: 30 emails/day, sequential processing) keep the bill
+predictable and turn a quota wall into a visible "queue paused" state instead
+of a 429.
