@@ -146,3 +146,20 @@ Google review, and makes the live backend testable today. It is the first slice
 of Phase 2; the signed inbound webhook comes next.
 **Given up:** attachments, HTML bodies and thread grouping for now. A pasted
 email is a single message and is labelled as such in the database.
+
+### 2026-12-07 — Supabase signup verified; email is the confirmation wall
+**Decision:** keep Supabase email/password signup and its default email
+confirmation on. Do not downgrade to a fake session. The login screen says when
+the account needs confirming, and a deployment without `SUPABASE_URL` on the
+backend refuses a bearer token instead of sharing the `local` workspace.
+**Why:** verified against a real free project (`lxbhsmbkktaanhcbnlnk`) through
+the transaction pooler: signup, login, empty workspace, KB upload, a real Groq
+draft (4 calls, 3,408 tokens), approval, and two-user isolation (second user:
+0 emails, 0 drafts, 0 KB docs, cross-workspace ids 404). RLS is enabled with
+`tenant_isolation` on all 11 tables.
+**Given up:** the built-in Supabase mailer is rate-limited on a fresh project
+(429 `over_email_send_rate_limit`), so a new user cannot confirm by email until
+a custom SMTP provider is configured. Until then an operator confirms users in
+the dashboard, or turns confirmation off for a pilot. Both are honest and
+visible; neither is assumed in the UI. The test users from the E2E must be
+deleted, and the secret key pasted during setup must be rotated.

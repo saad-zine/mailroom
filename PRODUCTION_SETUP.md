@@ -21,9 +21,10 @@ and the demo (`MAILROOM_MODE=mock`) still work with none of these variables set.
 | Variable | Where | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Vercel + backend | Supabase **transaction pooler** URI (port 6543). Required on Vercel. |
-| `SUPABASE_URL` | Vercel | Used to verify access tokens via JWKS. |
-| `SUPABASE_ANON_KEY` | Vercel | Frontend Supabase client. |
-| `SUPABASE_JWT_SECRET` | Vercel (legacy only) | Only if your project uses HS256 JWTs. New projects use JWKS. |
+| `SUPABASE_URL` | Vercel | Used to verify access tokens via JWKS. Required whenever the frontend has `VITE_SUPABASE_URL`. |
+| `SUPABASE_ANON_KEY` / `VITE_SUPABASE_ANON_KEY` | Vercel | Publishable key for the frontend Supabase client. |
+| `SUPABASE_JWT_SECRET` | Vercel (legacy only) | Only if your project uses HS256 JWTs. New projects use JWKS/ES256. |
+| `MAILROOM_AUTH` | Vercel (optional) | `off` only for a single-user self-host; otherwise leave unset. |
 | `VITE_SUPABASE_URL` | Vercel | Frontend auth. |
 | `VITE_SUPABASE_ANON_KEY` | Vercel | Frontend auth. |
 
@@ -33,6 +34,23 @@ in every API query. On startup against Postgres with `SUPABASE_URL` set, the app
 also enables Row Level Security and creates a `tenant_isolation` policy on all
 tenant tables using `auth.uid()::text = workspace_id`. Keep RLS enabled in the
 Supabase dashboard — direct anon access must never bypass the app's scoping.
+
+**Email confirmation.** Supabase requires new users to confirm their address by
+default (`mailer_autoconfirm = false`). The built-in sender is rate-limited on a
+fresh project (HTTP 429), so a real user may not receive the email. Choose one:
+
+- configure a custom SMTP provider (Authentication → Emails) for real signups;
+- confirm users by hand in Authentication → Users during a pilot;
+- turn **Confirm email** off only for a closed pilot, and turn it back on before
+  inviting strangers.
+
+The app never fakes a confirmed session. The signup response with no session is
+shown as “Check your email to confirm the account.”
+
+Verified 2026-12-07 on a free project through the transaction pooler: signup,
+login, empty workspace, KB upload, real Groq draft (4 calls / 3,408 tokens),
+approval, and two-user isolation. All 11 tables report `RLS: true` with a
+`tenant_isolation` policy.
 
 ## 2. Google Cloud / Gmail
 
