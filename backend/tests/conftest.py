@@ -15,8 +15,11 @@ TMP.mkdir(parents=True, exist_ok=True)
 os.environ["MAILROOM_DB_PATH"] = str(TMP / "test-mailroom.db")
 os.environ["MAILROOM_CHECKPOINTS_PATH"] = str(TMP / "test-checkpoints.db")
 os.environ["MAILROOM_MODE"] = "mock"
-os.environ.pop("GROQ_API_KEY", None)
-os.environ.pop("GOOGLE_API_KEY", None)
+# Empty (not popped): app.config loads backend/.env, and python-dotenv
+# does not override existing keys. An empty value keeps the suite
+# hermetic even when a developer has a real key in .env.
+os.environ["GROQ_API_KEY"] = ""
+os.environ["GOOGLE_API_KEY"] = ""
 for f in ("test-mailroom.db", "test-mailroom.db-wal", "test-mailroom.db-shm",
           "test-checkpoints.db"):
     p = TMP / f

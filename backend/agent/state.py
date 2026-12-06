@@ -19,6 +19,7 @@ class GraphState(TypedDict):
     generated_email: str
     rag_queries: List[str]
     retrieved_documents: str
+    rag_hits: List[dict]
     writer_messages: Annotated[list, add_messages]
     sendable: bool
     trials: int

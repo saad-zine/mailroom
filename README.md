@@ -12,11 +12,11 @@
 
 ![Mailroom — intro](assets/mailroom-intro.gif)
 
-**Mailroom is an AI email copilot for customer support teams.** It watches a Gmail inbox, categorizes every incoming email, answers product questions with RAG over the team's own documents, drafts replies, has a proofreader agent check each draft — and puts every draft in a human approval queue. Nothing is ever sent without a human saying yes.
+**Mailroom is an AI email copilot for customer support teams.** It watches a Gmail inbox — or takes a pasted email — categorizes every incoming message, answers product questions with RAG over the team's own documents, drafts replies, has a proofreader agent check each draft — and puts every draft in a human approval queue. Nothing is ever sent without a human saying yes.
 
 ## What it does
 
-- **Inbox monitoring** — Mailroom polls the inbox for unanswered threads and processes each one through the agent workflow.
+- **Inbox monitoring** — Mailroom polls the inbox for unanswered threads and processes each one through the agent workflow. No Gmail yet? **Add email** pastes a customer message into the same queue.
 - **Categorization** — every email is classified as a product enquiry, a customer complaint, customer feedback, or unrelated. Unrelated mail is skipped, never answered.
 - **RAG answers** — for product questions, the agent designs retrieval queries, pulls answers from the team's knowledge base (their own documents), and grounds the draft in what the docs actually say.
 - **Drafting + proofreading** — a writer agent drafts the reply; a proofreader agent checks tone, clarity, and factual grounding, and sends the draft back for a rewrite (up to 3 trials) if it isn't good enough.
@@ -56,7 +56,7 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-Try it: set `GROQ_API_KEY` in `backend/.env`, open the dashboard, click **Run now** in Settings — with Gmail connected it processes your real inbox; without Gmail it processes whatever mail is in the local inbox (empty until you connect Gmail or add mail). Then open the **Approval queue** — approve one draft, reject another with a reason, and see the decided states stick. Upload a `.txt` file in the **Knowledge base** and re-index.
+Try it: set `GROQ_API_KEY` in `backend/.env`, upload a `.txt` file in the **Knowledge base**, then click **Add email** on Review and paste a customer message — it joins the queue and the real workflow drafts a reply from your documents. With Gmail connected, **Sync now** processes the real inbox instead. Then approve one draft, reject another with a reason, and see the decided states stick.
 
 To connect a real Gmail inbox, supply a `credentials.json` for a Google Cloud project with the Gmail API enabled (see `backend/.env.example`); Mailroom only ever reads mail and creates drafts — it never sends without approval. Set `GOOGLE_API_KEY` as well for Gemini embeddings (vector RAG); without it, RAG uses the keyword retriever over your real knowledge base.
 
@@ -66,7 +66,7 @@ Want the demo instead? Set `MAILROOM_MODE=mock` in `backend/.env` — that seeds
 
 Everything is configured for Vercel — static frontend, Python serverless API, a Supabase Postgres database, and a daily cron that polls the inbox. The deploy itself is a 2-minute import; it cannot be done from this repo alone because it needs a Vercel account (and a free Supabase project).
 
-How it works on serverless, honestly: a Vercel function has no persistent process, so runs do **not** use a background thread (one would be frozen mid-run when the response returns). Instead each run executes **synchronously inside the invocation** — the cron (or your Run now click) waits for the workflow to finish — and the database lives on Supabase, not on the ephemeral filesystem. With Fluid compute a Hobby function gets up to 300 seconds, and a run processes at most 10 emails per invocation, so a daily sweep fits comfortably.
+How it works on serverless, honestly: a Vercel function has no persistent process, so runs do **not** use a background thread (one would be frozen mid-run when the response returns). Instead each run executes **synchronously inside the invocation** — the cron (or your Run now click) waits for the workflow to finish — and the database lives on Supabase, not on the ephemeral filesystem. With Fluid compute a Hobby function gets up to 300 seconds; a run processes at most 10 emails and stops at 20,000 Groq tokens (about three to five live emails), so one click cannot burn a free day's allowance.
 
 1. Create a free project at [supabase.com](https://supabase.com) and copy its **connection string** (Project Settings → Database → Connection string, URI format).
 2. Push this repo to GitHub, then in the [Vercel dashboard](https://vercel.com/new): **Add New → Project → Import** the repo.
@@ -112,7 +112,8 @@ Full contract in the OpenAPI docs at `/docs` when the backend runs. Highlights:
 |---|---|
 | `GET /health` | Status, mode (mock/live), provider, Gmail connection |
 | `GET /api/emails` | Inbox, filterable by category and status |
-| `POST /api/runs` | Start a poll/process run (runs synchronously inside the request, max 10 emails) |
+| `POST /api/emails` | Add a pasted email to the queue (stored with `source=paste`) |
+| `POST /api/runs` | Start a poll/process run (runs synchronously inside the request, max 10 emails / 20k tokens) |
 | `GET /api/runs/{id}` | Run status + per-node steps |
 | `GET /api/drafts` | The approval queue (`?status=pending`) |
 | `POST /api/drafts/{id}/approve` | Approve (creates the Gmail draft in live mode); second decision → 409 |
@@ -126,12 +127,13 @@ Full contract in the OpenAPI docs at `/docs` when the backend runs. Highlights:
 
 ```bash
 cd backend && .venv/bin/python -m pytest tests/ -q
-# 12 passed: categorize routing (all 4 categories), mock run end to end,
+# 14 passed: categorize routing (all 4 categories), mock run end to end,
 # approve + second-approve 409, reject blocks approve 409, KB upload +
-# retrieval, draft edit, health 200, stats shape — plus live-mode honesty:
-# no-key health reports the missing GROQ_API_KEY, runs are refused with
-# 503, live mode never seeds fake mail, and a node with no LLM chain
-# raises a clear setup error instead of faking a draft
+# retrieval, draft edit, health 200, stats shape, paste intake (validation
+# + same workflow) — plus live-mode honesty: no-key health reports the
+# missing GROQ_API_KEY, runs are refused with 503, live mode never seeds
+# fake mail, and a node with no LLM chain raises a clear setup error
+# instead of faking a draft
 ```
 
 ## Honest limitations
@@ -141,10 +143,10 @@ cd backend && .venv/bin/python -m pytest tests/ -q
 </p>
 
 - **Gmail OAuth is the real-world wall.** The Gmail API scope Mailroom needs (`gmail.modify`) is a sensitive OAuth scope. In Google's testing mode it works for up to 100 test users with weekly re-authorization — fine for a demo and for your own inbox. A true multi-user product for strangers needs Google's OAuth verification, which is a slow review process. Mailroom does not hide this.
-- **Live mode is verified end to end (2026-11-25).** With a real Groq key, the full workflow ran over a sample support email: categorize (product_enquiry), RAG over the real KB, writer draft, proofreader feedback, draft queued for approval. The model is `openai/gpt-oss-20b` — the base's `llama-3.3-70b-versatile` was decommissioned by Groq (404 model_not_found) and was switched after verifying gpt-oss-20b returns clean structured JSON for the categorize and writer agents. Without a Google key, RAG uses the keyword retriever over the real KB instead of the Chroma vector store.
+- **Live mode is verified end to end (2026-12-06).** With a real Groq key, a pasted customer email went through the UI: categorize (product_enquiry), retrieval over the uploaded KB, writer draft, proofreader check, draft queued and approved. One email costs **3.5k–6.5k tokens and 4–6 Groq calls** (measured with `backend/scripts/measure_live.py`). The model is `openai/gpt-oss-20b`, using Groq's strict JSON-schema structured output after the tool-calling path intermittently mangled tool names. Without a Google key, RAG uses the keyword retriever over the real KB instead of the Chroma vector store. Gmail is optional: pasted mail needs no Google scopes.
 - **No auth, no multi-tenancy.** Anyone who can reach the backend can read the inbox and approve drafts. Do not expose it publicly without adding authentication.
 - **Postgres on Supabase, SQLite locally.** Local runs persist in `backend/mailroom.db`; on Vercel the database is Supabase Postgres (`DATABASE_URL`) — it survives cold starts. The storage layer is isolated in `backend/app/db.py`, which translates the app's SQLite-style SQL to Postgres transparently; if `DATABASE_URL` is unset the app falls back to SQLite.
-- **Vercel Hobby limits.** One cron per day (fires anywhere within the scheduled hour, no retry on failure), 300-second function limit, runs are synchronous — the inbox poll is a cron-triggered job, not a daemon, and each run processes at most 10 emails.
+- **Vercel Hobby limits.** One cron per day (fires anywhere within the scheduled hour, no retry on failure), 300-second function limit, runs are synchronous — the inbox poll is a cron-triggered job, not a daemon, and each run processes at most 10 emails or 20k tokens.
 - **The demo data is synthetic.** The seeded inbox (demo mode only) and the demo knowledge base (`backend/demo_kb/`) are fictional — Maison Nour, a home-goods shop in Casablanca. The categorizer and drafts in demo mode are rule-based, not LLM output. Live workspaces start with an empty KB and only see documents the user uploads.
 
 ## License

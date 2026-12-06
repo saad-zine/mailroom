@@ -16,6 +16,7 @@ Rules enforced here:
   mode it only marks the draft approved locally (labelled mock) — nothing
   is ever sent without a human approving first.
 """
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -30,7 +31,7 @@ from .config import VERSION, settings
 from .db import connect, from_json, to_json, utcnow_iso, init_db
 from .gmail_client import create_gmail_draft, gmail_connected
 from .graph_runner import create_run, run_workflow
-from .models import DraftApprove, DraftEdit, DraftReject
+from .models import DraftApprove, DraftEdit, DraftReject, EmailIn
 from .seed import seed_all
 
 
@@ -300,6 +301,43 @@ def list_emails(category: str | None = Query(default=None),
     with connect() as conn:
         rows = conn.execute(query, params).fetchall()
     return {"emails": [_email_row(dict(r), workspace) for r in rows]}
+
+
+@app.post("/api/emails", status_code=201)
+def add_email(payload: EmailIn, workspace: str = Depends(current_workspace)):
+    """Add an email by pasting it (Phase 2 intake, no Gmail scopes).
+
+    This is how a workspace without Gmail gets real mail into the queue:
+    the operator pastes the customer message, the workflow processes it
+    like any other email. The source is recorded as `paste`.
+    """
+    sender = payload.sender.strip()
+    subject = payload.subject.strip() or "(no subject)"
+    body = payload.body.strip()
+    if not sender or "@" not in sender or not body:
+        raise HTTPException(
+            status_code=422,
+            detail="An email needs a sender address and a body.")
+    thread_id = f"paste-{uuid.uuid4().hex[:12]}"
+    with connect() as conn:
+        row = conn.execute(
+            """INSERT INTO emails(workspace_id, thread_id, sender, subject, snippet,
+                   body, category, status, received_at, source)
+               VALUES (?, ?, ?, ?, ?, ?, '', 'new', ?, 'paste') RETURNING id""",
+            (workspace, thread_id, sender, subject,
+             " ".join(body.split())[:140], body, utcnow_iso()),
+        ).fetchone()
+        email_id = row[0]
+        conn.execute(
+            "INSERT INTO audit_logs(workspace_id, action, actor, detail, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (workspace, "email_added", "human",
+             f"Pasted email #{email_id}: {subject}", utcnow_iso()),
+        )
+        email_row = conn.execute(
+            "SELECT * FROM emails WHERE id = ? AND workspace_id=?",
+            (email_id, workspace)).fetchone()
+    return {"email": _email_row(dict(email_row), workspace)}
 
 
 @app.get("/api/emails/{email_id}")

@@ -19,6 +19,13 @@ class DraftReject(BaseModel):
     decided_by: Optional[str] = "human"
 
 
+class EmailIn(BaseModel):
+    """A pasted email (Phase 2 intake, no Gmail scopes needed)."""
+    sender: str = Field(min_length=3, max_length=320)
+    subject: str = Field(default="", max_length=500)
+    body: str = Field(min_length=1, max_length=50_000)
+
+
 class EmailOut(BaseModel):
     id: int
     thread_id: Optional[str] = None

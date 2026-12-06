@@ -9,7 +9,7 @@ import {
 import { api, type Category, type Draft, type EmailItem, type RagChunk } from '../lib/api';
 import { formatDateTime, formatRelativeTime, senderName } from '../lib/utils';
 import { recordRun } from '../lib/activity';
-import { Button, EmptyState, ErrorState, SkeletonRows, StatusDot, Toast, type StatusTone } from '../components/ui';
+import { Button, EmptyState, ErrorState, Modal, SkeletonRows, StatusDot, Toast, type StatusTone } from '../components/ui';
 import { cn } from '../lib/utils';
 
 const CATEGORY_LABELS: Record<Category, string> = {
@@ -71,6 +71,12 @@ export function Review() {
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
   const [offline, setOffline] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addSender, setAddSender] = useState('');
+  const [addSubject, setAddSubject] = useState('');
+  const [addBody, setAddBody] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -240,13 +246,41 @@ export function Review() {
         run = await api.getRun(started.run_id);
       }
       recordRun(run, started.jobs_processed ?? 0);
+      if (run.status.toLowerCase() === 'failed') {
+        showToast('Run failed — see Activity.');
+      }
       await load();
     } catch {
       setOffline(true);
     } finally {
       setSyncing(false);
     }
-  }, [load]);
+  }, [load, showToast]);
+
+  const addEmail = useCallback(async () => {
+    const sender = addSender.trim();
+    const body = addBody.trim();
+    if (!sender.includes('@') || !body) {
+      setAddError('Add a sender address and the message body.');
+      return;
+    }
+    setAdding(true);
+    setAddError(null);
+    try {
+      await api.addEmail({ sender, subject: addSubject.trim(), body });
+      setAddOpen(false);
+      setAddSender('');
+      setAddSubject('');
+      setAddBody('');
+      setTab('review');
+      showToast('Email added');
+      void sync();
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Couldn't add the email. Try again.");
+    } finally {
+      setAdding(false);
+    }
+  }, [addBody, addSender, addSubject, showToast, sync]);
 
   const copyReply = useCallback(async () => {
     if (!detail) return;
@@ -349,9 +383,21 @@ export function Review() {
                 {syncLabel(syncing, offline, lastSyncedAt)}
               </p>
             </div>
-            <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
-              Sync now
-            </Button>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setAddError(null);
+                  setAddOpen(true);
+                }}
+              >
+                Add email
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
+                Sync now
+              </Button>
+            </div>
           </div>
 
           <div className="mt-3 flex items-center gap-1">
@@ -400,10 +446,17 @@ export function Review() {
           ) : visible.length === 0 ? (
             <EmptyState
               title="Nothing to review."
-              body="New emails appear here after a sync."
+              body="Sync your inbox, or paste an email to start."
               action={
-                <Button variant="secondary" size="sm" onClick={() => void sync()}>
-                  Sync now
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setAddError(null);
+                    setAddOpen(true);
+                  }}
+                >
+                  Add email
                 </Button>
               }
             />
@@ -605,6 +658,68 @@ export function Review() {
           </div>
         )}
       </section>
+
+      {addOpen && (
+        <Modal
+          title="Add email"
+          onClose={() => {
+            if (!adding) setAddOpen(false);
+          }}
+        >
+          <div className="space-y-4">
+            <p className="text-[14px] leading-relaxed text-muted">
+              Paste a customer email. It joins the queue like a synced one.
+            </p>
+
+            <label className="block text-[12px] text-muted">
+              From
+              <input
+                type="email"
+                value={addSender}
+                onChange={(event) => setAddSender(event.target.value)}
+                placeholder="customer@example.com"
+                className="mt-1 h-9 w-full rounded-lg border border-border bg-transparent px-3 text-[14px] text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+              />
+            </label>
+
+            <label className="block text-[12px] text-muted">
+              Subject
+              <input
+                value={addSubject}
+                onChange={(event) => setAddSubject(event.target.value)}
+                placeholder="Delivery times"
+                className="mt-1 h-9 w-full rounded-lg border border-border bg-transparent px-3 text-[14px] text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+              />
+            </label>
+
+            <label className="block text-[12px] text-muted">
+              Body
+              <textarea
+                value={addBody}
+                onChange={(event) => setAddBody(event.target.value)}
+                rows={6}
+                placeholder="Paste the message here."
+                className="mt-1 w-full resize-y rounded-lg border border-border bg-transparent px-3 py-2 text-[14px] leading-relaxed text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+              />
+            </label>
+
+            {addError && <p className="text-[12px] text-muted">{addError}</p>}
+
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => setAddOpen(false)}
+                disabled={adding}
+              >
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={() => void addEmail()} loading={adding}>
+                Add to queue
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {toast && <Toast message={toast} />}
     </div>

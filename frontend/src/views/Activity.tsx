@@ -10,6 +10,7 @@ const STEP_LABELS: Record<string, string> = {
   retrieve_from_rag: 'Search',
   email_writer: 'Draft',
   email_proofreader: 'Check',
+  llm_usage: 'Usage',
 };
 
 function runTone(status: string): StatusTone {
@@ -29,6 +30,9 @@ function runLabel(status: string): string {
 function visibleSteps(steps: RunStep[]): RunStep[] {
   const seen = new Set<string>();
   return steps.filter((step) => {
+    // A failed step is why the run stopped; never hide it behind the
+    // four-step summary — that is exactly the detail a user needs.
+    if (step.status === 'failed') return true;
     const label = STEP_LABELS[step.node];
     if (!label || seen.has(label)) return false;
     seen.add(label);
@@ -109,7 +113,7 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
                               className="flex items-baseline gap-3 py-1 text-[14px]"
                             >
                               <span className="w-[72px] shrink-0 text-ink">
-                                {STEP_LABELS[step.node]}
+                                {STEP_LABELS[step.node] ?? 'Error'}
                               </span>
                               <span className="min-w-0 flex-1 text-muted">{step.detail}</span>
                               <span className="shrink-0 text-[12px] text-muted">

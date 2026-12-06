@@ -117,6 +117,7 @@ class Nodes:
     def retrieve_from_rag(self, state: GraphState) -> GraphState:
         print("Retrieving information from internal knowledge...\n")
         final_answer = ""
+        hits: list[dict] = []
         if self.agents.generate_rag_answer is not None:
             for query in state["rag_queries"]:
                 rag_result = self.agents.generate_rag_answer.invoke(query)
@@ -136,7 +137,7 @@ class Nodes:
                      + state["current_email"].body)
             hits = self.fallback.mock_rag(query, k=3)
             final_answer = "\n\n".join(h["chunk"] for h in hits)
-        return {"retrieved_documents": final_answer}
+        return {"retrieved_documents": final_answer, "rag_hits": hits}
 
     def write_draft_email(self, state: GraphState) -> GraphState:
         print("Writing draft email...\n")

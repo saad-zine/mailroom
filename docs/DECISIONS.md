@@ -105,3 +105,44 @@ current gpt-oss-20b pricing; re-check the price page before promising it).
 Per-workspace caps (start: 30 emails/day, sequential processing) keep the bill
 predictable and turn a quota wall into a visible "queue paused" state instead
 of a 429.
+
+### 2026-12-06 — First live run measured: 3.5–6.5k tokens per email
+**Decision:** size the v1 cap on measurement, not estimates: **20 emails per
+workspace per day**, with a global 30/day guard on the free key (enforcement
+lands with Phase 3 metering; until then a run stops at 20k tokens, roughly
+three worst-case emails, and leaves the rest queued). One live email costs
+**3.5k–6.5k tokens, 4–6 Groq calls, 6–9 seconds**:
+- clean first pass: 3,461 tokens / 4 calls / 6.4 s;
+- one proofreader rewrite: 6,505 tokens / 6 calls / 8.7 s;
+- per call: categorize ~485, RAG queries ~610–660, writer 1.0–2.0k,
+  proofreader ~1.0k; a rewrite adds ~3k.
+**Why:** one free 200k TPD key therefore serves ~30 worst-case or ~40 typical
+emails per day *in total*. Two runs in the same minute (10k tokens) did not hit
+a 429, so the roadmap's 8k TPM line did not bind in practice — treat it as
+unverified, not as headroom. `scripts/measure_live.py` reruns the measurement
+against a throwaway DB.
+**Given up:** claiming a 10-email batch is safe on the free key. It is 35–65k
+tokens — a third of the daily allowance in one click. The cap stays 10, but the
+20k token budget stops the run first.
+
+### 2026-12-06 — Structured output: JSON schema with strict decoding, not tool calls
+**Decision:** all four LLM chains use
+`with_structured_output(..., method="json_schema", strict=True)`.
+**Why:** a live run failed with `Unknown tool type:
+'functions.ProofReaderOutput'` — Groq's tool-calling path intermittently
+prefixes the tool name and the parser rejects it. Best-effort JSON schema then
+made gpt-oss-20b echo the schema itself instead of an instance. Strict mode
+uses constrained decoding (supported for gpt-oss-20b/120b) and passed 3/3
+targeted runs plus two full workflow runs.
+**Given up:** provider portability — strict mode is a Groq feature. Revisit
+when the provider-agnostic LLM client work starts.
+
+### 2026-12-06 — Paste intake before Gmail
+**Decision:** add `POST /api/emails` and an "Add email" dialog on Review.
+Pasted mail is stored with `source='paste'` and processed by the same workflow.
+**Why:** live mode had no honest way to receive an email without Gmail
+restricted scopes (verification + CASA). Paste works for any mailbox, needs no
+Google review, and makes the live backend testable today. It is the first slice
+of Phase 2; the signed inbound webhook comes next.
+**Given up:** attachments, HTML bodies and thread grouping for now. A pasted
+email is a single message and is labelled as such in the database.

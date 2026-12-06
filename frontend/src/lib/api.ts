@@ -30,6 +30,12 @@ export interface EmailItem {
   has_draft: boolean;
 }
 
+export interface EmailInput {
+  sender: string;
+  subject: string;
+  body: string;
+}
+
 export interface RagChunk {
   chunk: string;
   source: string;
@@ -189,6 +195,13 @@ export const api = {
     req<{ email: EmailItem; draft: Draft | null; rag_context: RagChunk[] }>(
       `/api/emails/${encodeURIComponent(id)}`,
     ),
+
+  addEmail: (input: EmailInput) =>
+    req<{ email: EmailItem }>('/api/emails', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
 
   listDrafts: (status = 'pending') =>
     req<{ drafts: Draft[] }>(`/api/drafts?status=${encodeURIComponent(status)}`),

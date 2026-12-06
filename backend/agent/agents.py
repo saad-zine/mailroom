@@ -28,6 +28,7 @@ from .prompts import (
     CATEGORIZE_EMAIL_PROMPT, EMAIL_PROOFREADER_PROMPT, EMAIL_WRITER_PROMPT,
     GENERATE_RAG_ANSWER_PROMPT, GENERATE_RAG_QUERIES_PROMPT,
 )
+from .usage import UsageTracker
 
 
 class Agents:
@@ -46,33 +47,51 @@ class Agents:
             return
         try:
             from langchain_groq import ChatGroq
+            # The tracker is attached to every chain so graph_runner can
+            # record real tokens per email. Attach it AFTER building the
+            # chain: with_config on the bare model is dropped by
+            # with_structured_output.
+            #
+            # method="json_schema", strict=True: Groq's tool-calling path
+            # intermittently returns a tool name prefixed with "functions.",
+            # which the parser rejects ("Unknown tool type"). Best-effort
+            # JSON schema made gpt-oss-20b echo the schema instead of an
+            # instance; strict mode constrains decoding to the schema
+            # (verified 2026-12-06).
+            tracker = UsageTracker()
             llama = ChatGroq(model_name="openai/gpt-oss-20b", temperature=0.1)
 
             email_category_prompt = PromptTemplate(
                 template=CATEGORIZE_EMAIL_PROMPT, input_variables=["email"])
             self.categorize_email = (
-                email_category_prompt | llama.with_structured_output(CategorizeEmailOutput)
-            )
+                email_category_prompt | llama.with_structured_output(
+                    CategorizeEmailOutput, method="json_schema", strict=True)
+            ).with_config({"callbacks": [tracker]})
 
             generate_query_prompt = PromptTemplate(
                 template=GENERATE_RAG_QUERIES_PROMPT, input_variables=["email"])
             self.design_rag_queries = (
-                generate_query_prompt | llama.with_structured_output(RAGQueriesOutput)
-            )
+                generate_query_prompt | llama.with_structured_output(
+                    RAGQueriesOutput, method="json_schema", strict=True)
+            ).with_config({"callbacks": [tracker]})
 
             writer_prompt = ChatPromptTemplate.from_messages([
                 ("system", EMAIL_WRITER_PROMPT),
                 MessagesPlaceholder("history"),
                 ("human", "{email_information}"),
             ])
-            self.email_writer = writer_prompt | llama.with_structured_output(WriterOutput)
+            self.email_writer = (
+                writer_prompt | llama.with_structured_output(
+                    WriterOutput, method="json_schema", strict=True)
+            ).with_config({"callbacks": [tracker]})
 
             proofreader_prompt = PromptTemplate(
                 template=EMAIL_PROOFREADER_PROMPT,
                 input_variables=["initial_email", "generated_email"])
             self.email_proofreader = (
-                proofreader_prompt | llama.with_structured_output(ProofReaderOutput)
-            )
+                proofreader_prompt | llama.with_structured_output(
+                    ProofReaderOutput, method="json_schema", strict=True)
+            ).with_config({"callbacks": [tracker]})
 
             # RAG chain: Chroma + Gemini embeddings when a Google key exists.
             if google_key and os.path.isdir(chroma_dir):
@@ -86,7 +105,7 @@ class Agents:
                 self.generate_rag_answer = (
                     {"context": retriever, "question": RunnablePassthrough()}
                     | qa_prompt | llama | StrOutputParser()
-                )
+                ).with_config({"callbacks": [tracker]})
             else:
                 print("[agents] no Gemini key / no Chroma store — RAG uses "
                       "the keyword retriever over the real KB instead.")

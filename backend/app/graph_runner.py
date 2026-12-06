@@ -20,6 +20,7 @@ from . import kb, mock_engine
 from .config import settings
 from .db import connect, from_json, to_json, utcnow_iso
 from .gmail_client import gmail_connected
+from agent.usage import delta as usage_delta, format_usage, usage
 
 INITIAL_STATE = {
     "emails": [],
@@ -31,6 +32,7 @@ INITIAL_STATE = {
     "generated_email": "",
     "rag_queries": [],
     "retrieved_documents": "",
+    "rag_hits": [],
     "writer_messages": [],
     "sendable": False,
     "trials": 0,
@@ -158,6 +160,7 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
     seq = _record_step(run_id, seq, "load_inbox_emails",
                        f"Loaded email #{email['id']}: {email.get('subject')}")
     is_mock = settings.mode == "mock"
+    usage_before = usage.snapshot()
     try:
         from langgraph.checkpoint.sqlite import SqliteSaver
         from agent.graph import Workflow
@@ -182,10 +185,20 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
                 "recursion_limit": 100,
             }
             final_state = dict(INITIAL_STATE)
+            # The send node clears retrieved_documents so the next email in
+            # the graph starts clean. Keep the real hits seen on the way
+            # through for the draft record — otherwise a live draft claims
+            # "No sources" even though retrieval ran.
+            retrieved_documents = ""
+            rag_hits: list[dict] = []
             for output in workflow.app.stream(dict(INITIAL_STATE), config):
                 for node_name, value in output.items():
                     detail = ""
                     if isinstance(value, dict):
+                        if value.get("retrieved_documents"):
+                            retrieved_documents = value["retrieved_documents"]
+                        if value.get("rag_hits"):
+                            rag_hits = value["rag_hits"]
                         if node_name == "categorize_email" and "email_category" in value:
                             detail = f"category={value['email_category']}"
                         elif "generated_email" in value:
@@ -203,6 +216,10 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
                     final_state.update(state_values)
             except Exception:
                 pass
+            if retrieved_documents:
+                final_state["retrieved_documents"] = retrieved_documents
+            if rag_hits:
+                final_state["rag_hits"] = rag_hits
         finally:
             conn.close()
     except Exception as exc:
@@ -235,6 +252,11 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
                                status="failed")
             raise
 
+    # Real Groq usage for this email (0 calls in demo mode — no step).
+    stats = usage_delta(usage_before, usage.snapshot())
+    if stats["calls"]:
+        seq = _record_step(run_id, seq, "llm_usage", format_usage(stats))
+
     category = final_state.get("email_category") or email.get("category") \
         or "product_enquiry"
     draft_body = (final_state.get("generated_email") or "").strip()
@@ -261,10 +283,20 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
         )
     else:
         # Live mode: only what the real RAG actually retrieved. Never
-        # substitute mock content for a real draft's grounding.
+        # substitute mock content for a real draft's grounding. Prefer the
+        # structured hits so each source chip names the real document.
         retrieved = (final_state.get("retrieved_documents") or "").strip()
-        rag_context = ([{"chunk": retrieved, "source": "live"}]
-                       if retrieved else [])
+        hits = final_state.get("rag_hits") or []
+        if hits:
+            rag_context = [
+                {"chunk": hit.get("chunk") or "",
+                 "source": hit.get("source") or "Knowledge base"}
+                for hit in hits
+            ]
+        elif retrieved:
+            rag_context = [{"chunk": retrieved, "source": "live"}]
+        else:
+            rag_context = []
         source = "live"
     if not feedback and mode == "mock":
         feedback = mock_engine.proofread(
@@ -292,9 +324,12 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
 # Runs are synchronous (they execute inside the request, not in a
 # detached thread — see main._start_run). A Vercel function gets at
 # most 300s, so a run processes a bounded batch and leaves the rest
-# for the next run instead of risking a mid-run timeout. One email is
-# ~4 Groq calls; 10 emails is comfortably inside the budget.
+# for the next run instead of risking a mid-run timeout. One live email
+# measured 3.5-6.5k tokens (4-6 Groq calls, 2026-12-06), so a run also
+# stops once it spends MAX_TOKENS_PER_RUN: the free key must not burn a
+# day's 200k tokens on one click, and a paid key stays predictable.
 MAX_EMAILS_PER_RUN = 10
+MAX_TOKENS_PER_RUN = 20_000
 
 
 def run_workflow(run_id: int, workspace: str = "local", email_ids: list[int] | None = None) -> None:
@@ -305,6 +340,7 @@ def run_workflow(run_id: int, workspace: str = "local", email_ids: list[int] | N
     to a background thread the platform may freeze.
     """
     seq = 0
+    usage.reset()
     try:
         # Live mode without an LLM key: fail fast with the setup message
         # instead of processing mail with a broken pipeline.
@@ -333,8 +369,16 @@ def run_workflow(run_id: int, workspace: str = "local", email_ids: list[int] | N
                 run_id, seq, "load_inbox_emails",
                 f"{len(emails)} unanswered — processing {MAX_EMAILS_PER_RUN} "
                 "this run, the rest on the next run")
-        for email in batch:
+        for index, email in enumerate(batch):
             seq = _process_one_email(run_id, seq, email, workspace)
+            if usage.snapshot()["total_tokens"] >= MAX_TOKENS_PER_RUN:
+                remaining = len(emails) - index - 1
+                if remaining:
+                    seq = _record_step(
+                        run_id, seq, "load_inbox_emails",
+                        f"Token budget reached — {remaining} email(s) left "
+                        "for the next run")
+                break
         _finish_run(run_id, "completed")
     except Exception:
         traceback.print_exc()

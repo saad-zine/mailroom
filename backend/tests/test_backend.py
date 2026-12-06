@@ -205,3 +205,40 @@ def test_nodes_raise_clear_error_without_llm_in_live_mode():
         nodes.categorize_email(state)
     with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
         nodes.write_draft_email(state)
+
+
+# ---------------------------------------------------------------- paste intake
+# Phase 2 starts here: an email can enter without Gmail. These run after
+# the seeded-inbox assertions above, so the totals they change do not
+# affect them.
+
+def test_paste_email_rejects_missing_body(client):
+    resp = client.post("/api/emails", json={
+        "sender": "salma@example.com", "subject": "Question", "body": "   "})
+    assert resp.status_code == 422, resp.text
+    resp = client.post("/api/emails", json={
+        "sender": "not-an-address", "subject": "Question", "body": "Bonjour"})
+    assert resp.status_code == 422, resp.text
+
+
+def test_paste_email_joins_the_queue_and_gets_a_draft(client):
+    before = client.get("/api/stats").json()["total_emails"]
+    resp = client.post("/api/emails", json={
+        "sender": "salma.elfassi@example.com",
+        "subject": "Délais de livraison à Casablanca",
+        "body": "Bonjour, quels sont les délais de livraison à Casablanca ? "
+                "Livrez-vous le samedi ? Merci, Salma",
+    })
+    assert resp.status_code == 201, resp.text
+    email = resp.json()["email"]
+    assert email["sender"] == "salma.elfassi@example.com"
+    assert email["status"] == "new"
+    assert client.get("/api/stats").json()["total_emails"] == before + 1
+
+    # The pasted email is processed by the same workflow as synced mail.
+    run = client.post("/api/runs")
+    assert run.status_code == 200, run.text
+    detail = client.get(f"/api/emails/{email['id']}").json()
+    assert detail["draft"] is not None
+    assert detail["draft"]["status"] == "pending"
+    assert detail["draft"]["category"] == "product_enquiry"
