@@ -113,6 +113,26 @@ def test_kb_upload_and_retrieve_returns_seed_content(client):
     assert any(d["name"] == "support-note.txt" for d in docs)
 
 
+def test_kb_delete_removes_doc_and_chunks(client):
+    # Regression: deleting the doc before its chunks hit the FK and
+    # returned 500, so the Knowledge page's Delete button never worked.
+    resp = client.post(
+        "/api/kb/upload",
+        files={"file": ("delete-me.txt",
+                        io.BytesIO(b"zqxdelete marker for the delete test"),
+                        "text/plain")},
+    )
+    assert resp.status_code == 200, resp.text
+    doc_id = resp.json()["id"]
+    assert kb.retrieve("zqxdelete")
+
+    resp = client.delete(f"/api/kb/{doc_id}")
+    assert resp.status_code == 200, resp.text
+    docs = client.get("/api/kb").json()["docs"]
+    assert not any(d["id"] == doc_id for d in docs)
+    assert not kb.retrieve("zqxdelete")
+
+
 def test_edit_draft_while_pending(client):
     drafts = client.get("/api/drafts?status=pending").json()["drafts"]
     draft_id = drafts[0]["id"]

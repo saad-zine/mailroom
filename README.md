@@ -127,13 +127,13 @@ Full contract in the OpenAPI docs at `/docs` when the backend runs. Highlights:
 
 ```bash
 cd backend && .venv/bin/python -m pytest tests/ -q
-# 14 passed: categorize routing (all 4 categories), mock run end to end,
+# 15 passed: categorize routing (all 4 categories), mock run end to end,
 # approve + second-approve 409, reject blocks approve 409, KB upload +
-# retrieval, draft edit, health 200, stats shape, paste intake (validation
-# + same workflow) — plus live-mode honesty: no-key health reports the
-# missing GROQ_API_KEY, runs are refused with 503, live mode never seeds
-# fake mail, and a node with no LLM chain raises a clear setup error
-# instead of faking a draft
+# retrieval + delete, draft edit, health 200, stats shape, paste intake
+# (validation + same workflow) — plus live-mode honesty: no-key health
+# reports the missing GROQ_API_KEY, runs are refused with 503, live mode
+# never seeds fake mail, and a node with no LLM chain raises a clear
+# setup error instead of faking a draft
 ```
 
 ## Honest limitations

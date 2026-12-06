@@ -77,12 +77,15 @@ def add_doc(name: str, text: str, source: str | None = None,
 
 def delete_doc(doc_id: int, workspace: str = "local") -> bool:
     with connect() as conn:
-        cur = conn.execute(
-            "DELETE FROM kb_docs WHERE id = ? AND workspace_id=?", (doc_id, workspace)
-        )
+        # Chunks first: kb_chunks.doc_id has a foreign key to kb_docs, so
+        # deleting the parent first fails with "FOREIGN KEY constraint
+        # failed" (the old order made every Delete in the UI a 500).
         conn.execute(
             "DELETE FROM kb_chunks WHERE doc_id = ? AND workspace_id=?",
             (doc_id, workspace),
+        )
+        cur = conn.execute(
+            "DELETE FROM kb_docs WHERE id = ? AND workspace_id=?", (doc_id, workspace)
         )
         return cur.rowcount > 0
 
