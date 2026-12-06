@@ -8,6 +8,7 @@ run, and never seeds fake mail.
 """
 import io
 
+import jwt
 import pytest
 
 from app import kb
@@ -267,6 +268,55 @@ def test_paste_email_rejects_missing_body(client):
     resp = client.post("/api/emails", json={
         "sender": "not-an-address", "subject": "Question", "body": "Bonjour"})
     assert resp.status_code == 422, resp.text
+
+
+_TEST_SECRET = "test-secret-0123456789abcdef0123456789abcdef"
+
+
+def _token(sub: str, email: str) -> str:
+    return jwt.encode(
+        {"sub": sub, "email": email, "aud": "authenticated"},
+        _TEST_SECRET,
+        algorithm="HS256",
+    )
+
+
+def test_tenant_isolation_with_two_signed_tokens(client, monkeypatch):
+    # The Phase 1 acceptance criterion: two users must not see each
+    # other's data. HS256 keeps this test independent of a live Supabase
+    # project; the hosted path verifies the same claims via JWKS.
+    monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
+    monkeypatch.setattr(settings, "supabase_jwt_secret", _TEST_SECRET)
+    monkeypatch.setattr(settings, "auth_enabled", True)
+    alice = {"Authorization": f"Bearer {_token('user-alice', 'alice@example.com')}"}
+    bob = {"Authorization": f"Bearer {_token('user-bob', 'bob@example.com')}"}
+
+    # No token: every data route refuses.
+    assert client.get("/api/emails").status_code == 401
+    assert client.post("/api/emails", json={
+        "sender": "x@example.com", "subject": "x", "body": "x"}).status_code == 401
+
+    created = client.post("/api/emails", headers=alice, json={
+        "sender": "salma@example.com",
+        "subject": "Livraison à Casablanca",
+        "body": "Bonjour, quels sont les délais de livraison à Casablanca ?",
+    })
+    assert created.status_code == 201, created.text
+    email_id = created.json()["email"]["id"]
+    assert client.get("/api/me", headers=alice).json()["id"] == "user-alice"
+
+    # Bob sees none of Alice's mail and cannot fetch it by id.
+    assert client.get("/api/emails", headers=bob).json()["emails"] == []
+    assert client.get(f"/api/emails/{email_id}", headers=bob).status_code == 404
+
+    # Alice can process it; Bob still sees no drafts.
+    run = client.post("/api/runs", headers=alice)
+    assert run.status_code == 200, run.text
+    drafts = client.get("/api/drafts?status=", headers=alice).json()["drafts"]
+    assert any(d["email_id"] == email_id for d in drafts), drafts
+    assert client.get("/api/drafts?status=", headers=bob).json()["drafts"] == []
+    draft_id = next(d["id"] for d in drafts if d["email_id"] == email_id)
+    assert client.get(f"/api/drafts/{draft_id}", headers=bob).status_code == 404
 
 
 def test_paste_email_joins_the_queue_and_gets_a_draft(client):
