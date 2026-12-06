@@ -68,12 +68,12 @@ Everything is configured for Vercel — static frontend, Python serverless API, 
 
 How it works on serverless, honestly: a Vercel function has no persistent process, so runs do **not** use a background thread (one would be frozen mid-run when the response returns). Instead each run executes **synchronously inside the invocation** — the cron (or your Run now click) waits for the workflow to finish — and the database lives on Supabase, not on the ephemeral filesystem. With Fluid compute a Hobby function gets up to 300 seconds; a run processes at most 10 emails and stops at 20,000 Groq tokens (about three to five live emails), so one click cannot burn a free day's allowance.
 
-1. Create a free project at [supabase.com](https://supabase.com) and copy its **connection string** (Project Settings → Database → Connection string, URI format).
+1. Create a free project at [supabase.com](https://supabase.com) and copy its **Transaction pooler** connection string (Connect → Transaction pooler, port 6543). Do not use the direct connection: it is IPv6-only without the paid IPv4 add-on, so serverless functions cannot reach it. The app disables prepared statements for `:6543`, as transaction pooling requires.
 2. Push this repo to GitHub, then in the [Vercel dashboard](https://vercel.com/new): **Add New → Project → Import** the repo.
 3. Leave the **Root Directory** at the repo root. Vercel reads `vercel.json`: it builds the frontend (`frontend/dist`) and serves the API from `api/index.py`.
 4. Set these environment variables in the project settings:
    - `GROQ_API_KEY` (**required** — the live workflow needs it; without it the app refuses to run and tells you so)
-   - `DATABASE_URL` (**required on Vercel** — your Supabase connection string; without it the database resets on every cold start)
+   - `DATABASE_URL` (**required on Vercel** — your Supabase transaction pooler URI, port 6543; without it the database resets on every cold start)
    - `GOOGLE_API_KEY` (optional — Gemini embeddings for vector RAG; without it, keyword retrieval over your real KB is used)
    - `MAILROOM_MODE=live` (default; set `mock` only for the explicit demo)
    - `GMAIL_CREDENTIALS_JSON` and `GMAIL_TOKEN_JSON` (for real Gmail sync — see below)
@@ -95,7 +95,7 @@ See `backend/.env.example` for the full list. The important ones:
 | Variable | Purpose | Required |
 |---|---|---|
 | `GROQ_API_KEY` | Groq (gpt-oss-20b) for the live workflow | **Yes** — without it the app refuses to run |
-| `DATABASE_URL` | Postgres connection string (Supabase) — the app uses SQLite locally when unset | **Yes on Vercel** — without it the database resets on cold start |
+| `DATABASE_URL` | Supabase **transaction pooler** URI (port 6543) — SQLite locally when unset | **Yes on Vercel** — without it the database resets on cold start |
 | `GOOGLE_API_KEY` | Gemini embeddings for RAG | No — keyword retrieval over the real KB is used |
 | `MAILROOM_MODE` | `live` (default) or `mock` (explicit demo only) | No |
 | `MAILROOM_DB_PATH` | SQLite file location (local dev only) | No (default `backend/mailroom.db`) |

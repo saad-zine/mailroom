@@ -7,14 +7,20 @@ and the demo (`MAILROOM_MODE=mock`) still work with none of these variables set.
 
 1. Create a project. Enable **Email** auth (or whichever provider you want) in
    Authentication → Providers. Get the project URL and anon key.
-2. Run the schema migration once (the app also adds columns idempotently at
+2. Copy the **Transaction pooler** connection string (Connect → Transaction
+   pooler), not the direct connection. It uses port **6543** and the username
+   `postgres.<project-ref>`; the direct host is IPv6-only unless the project
+   buys the IPv4 add-on, so it fails from Vercel/Lambda. The app detects `:6543`
+   and disables prepared statements, which transaction pooling does not support.
+3. Run the schema migration once (the app also adds columns idempotently at
    startup): `python -c "from app.db import init_db; init_db()"` from `backend/`
-   with `DATABASE_URL` set.
-3. Set:
+   with `DATABASE_URL` set. Migrations can also use the direct/session string;
+   runtime must use the transaction pooler.
+4. Set:
 
 | Variable | Where | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Vercel + backend | Supabase Postgres connection string. Required on Vercel. |
+| `DATABASE_URL` | Vercel + backend | Supabase **transaction pooler** URI (port 6543). Required on Vercel. |
 | `SUPABASE_URL` | Vercel | Used to verify access tokens via JWKS. |
 | `SUPABASE_ANON_KEY` | Vercel | Frontend Supabase client. |
 | `SUPABASE_JWT_SECRET` | Vercel (legacy only) | Only if your project uses HS256 JWTs. New projects use JWKS. |
