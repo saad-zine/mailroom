@@ -7,7 +7,9 @@ app is honest about it — live mode reports the missing key, refuses to
 run, and never seeds fake mail.
 """
 import io
+import tempfile
 import time
+from pathlib import Path
 
 import jwt
 import pytest
@@ -235,6 +237,19 @@ def test_nodes_raise_clear_error_without_llm_in_live_mode():
 # Phase 2 starts here: an email can enter without Gmail. These run after
 # the seeded-inbox assertions above, so the totals they change do not
 # affect them.
+
+def test_checkpoints_use_tmp_on_vercel(monkeypatch):
+    # The Vercel function bundle is read-only; writing checkpoints next to
+    # the app would fail. Vercel sets VERCEL=1.
+    from app.config import _checkpoints_path
+
+    monkeypatch.delenv("MAILROOM_CHECKPOINTS_PATH", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    path = _checkpoints_path()
+    assert path.parent == Path(tempfile.gettempdir())
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert _checkpoints_path().name == "checkpoints.db"
+
 
 def test_bearer_token_without_backend_auth_is_refused(client, monkeypatch):
     # Frontend configured with Supabase, backend not: accepting the token

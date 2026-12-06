@@ -81,7 +81,13 @@ def _db_path() -> Path:
 
 def _checkpoints_path() -> Path:
     override = os.environ.get("MAILROOM_CHECKPOINTS_PATH")
-    return Path(override) if override else BASE_DIR / "checkpoints.db"
+    if override:
+        return Path(override)
+    # Vercel's function bundle is read-only; only /tmp is writable. Runs
+    # are synchronous, so per-invocation checkpoints are enough for v1.
+    if os.environ.get("VERCEL"):
+        return Path(tempfile.gettempdir()) / "mailroom-checkpoints.db"
+    return BASE_DIR / "checkpoints.db"
 
 
 class Settings:
