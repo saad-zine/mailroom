@@ -238,6 +238,16 @@ def test_nodes_raise_clear_error_without_llm_in_live_mode():
 # the seeded-inbox assertions above, so the totals they change do not
 # affect them.
 
+def test_transaction_pooler_disables_prepared_statements():
+    from app.db import _is_transaction_pooler
+
+    assert _is_transaction_pooler(
+        "postgresql://postgres.abc:secret@aws-0-eu-west-3.pooler.supabase.com:6543/postgres")
+    assert not _is_transaction_pooler(
+        "postgresql://postgres:secret@db.abc.supabase.co:5432/postgres")
+    assert not _is_transaction_pooler("not a url")
+
+
 def test_checkpoints_use_tmp_on_vercel(monkeypatch):
     # The Vercel function bundle is read-only; writing checkpoints next to
     # the app would fail. Vercel sets VERCEL=1.

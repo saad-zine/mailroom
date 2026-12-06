@@ -274,13 +274,39 @@ class _PgConnection:
         self._conn.close()
 
 
+def _is_transaction_pooler(url: str) -> bool:
+    """True for Supabase's shared pooler in transaction mode (port 6543).
+
+    Serverless functions must use it (direct connections are IPv6-only
+    unless the project buys the IPv4 add-on). Transaction pooling hands the
+    server connection back after each transaction, so named prepared
+    statements can vanish; psycopg must not prepare any.
+    """
+    from urllib.parse import urlparse
+
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return parsed.port == 6543
+
+
 @contextmanager
 def connect():
     if use_postgres():
         import psycopg
 
-        conn = psycopg.connect(settings.database_url,
-                               row_factory=_pg_row_factory)
+        # prepare_threshold=None disables psycopg's automatic prepared
+        # statements, required by the transaction pooler (Supabase docs:
+        # "the shared pooler doesn't support prepared statements in
+        # transaction mode"). Harmless on a direct connection.
+        conn = psycopg.connect(
+            settings.database_url,
+            row_factory=_pg_row_factory,
+            prepare_threshold=(
+                None if _is_transaction_pooler(settings.database_url) else 5
+            ),
+        )
         pg = _PgConnection(conn)
         try:
             yield pg
