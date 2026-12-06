@@ -40,11 +40,16 @@ def verify_token(token: str) -> dict:
             )
         client = jwt.PyJWKClient(_jwks_url())
         signing_key = client.get_signing_key_from_jwt(token)
+        # Supabase projects created after Oct 2025 default to asymmetric
+        # signing keys, and ES256 is the recommended/default algorithm.
+        # Accept the algorithms Supabase can issue; hardcoding RS256
+        # rejects every ES256 login.
         return jwt.decode(
             token,
             signing_key.key,
-            algorithms=["RS256"],
+            algorithms=["RS256", "ES256", "EdDSA"],
             audience="authenticated",
+            issuer=f"{settings.supabase_url}/auth/v1",
         )
     except Exception as exc:
         raise HTTPException(status_code=401, detail="Invalid or expired token") from exc

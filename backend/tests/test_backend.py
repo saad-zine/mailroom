@@ -7,9 +7,12 @@ app is honest about it — live mode reports the missing key, refuses to
 run, and never seeds fake mail.
 """
 import io
+import time
 
 import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from jwt import PyJWK
 
 from app import kb
 from app.config import settings
@@ -317,6 +320,48 @@ def test_tenant_isolation_with_two_signed_tokens(client, monkeypatch):
     assert client.get("/api/drafts?status=", headers=bob).json()["drafts"] == []
     draft_id = next(d["id"] for d in drafts if d["email_id"] == email_id)
     assert client.get(f"/api/drafts/{draft_id}", headers=bob).status_code == 404
+
+
+def test_hosted_token_verification_accepts_es256(monkeypatch):
+    # New Supabase projects sign with ES256 (P-256), not RS256. The old
+    # hardcoded RS256 rejected every hosted login. Sign an ES256 token
+    # whose JWKS contains the public key and verify the claims.
+    from app import auth
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    public = PyJWK.from_dict({
+        "kty": "EC",
+        "crv": "P-256",
+        "x": jwt.utils.base64url_encode(
+            key.public_key().public_numbers().x.to_bytes(32, "big")).decode(),
+        "y": jwt.utils.base64url_encode(
+            key.public_key().public_numbers().y.to_bytes(32, "big")).decode(),
+        "alg": "ES256",
+        "kid": "test-kid",
+    })
+    now = int(time.time())
+    token = jwt.encode(
+        {
+            "sub": "user-1", "email": "user@example.com", "aud": "authenticated",
+            "iss": "https://test.supabase.co/auth/v1", "iat": now, "exp": now + 300,
+        },
+        key,
+        algorithm="ES256",
+        headers={"kid": "test-kid"},
+    )
+
+    class _Client:
+        def __init__(self, url):
+            self.url = url
+
+        def get_signing_key_from_jwt(self, _token):
+            return public
+
+    monkeypatch.setattr(settings, "supabase_url", "https://test.supabase.co")
+    monkeypatch.setattr(settings, "supabase_jwt_secret", "")
+    monkeypatch.setattr(auth.jwt, "PyJWKClient", _Client)
+    claims = auth.verify_token(token)
+    assert claims["sub"] == "user-1"
 
 
 def test_paste_email_joins_the_queue_and_gets_a_draft(client):
