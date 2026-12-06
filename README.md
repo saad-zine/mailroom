@@ -21,7 +21,7 @@
 - **RAG answers** — for product questions, the agent designs retrieval queries, pulls answers from the team's knowledge base (their own documents), and grounds the draft in what the docs actually say.
 - **Drafting + proofreading** — a writer agent drafts the reply; a proofreader agent checks tone, clarity, and factual grounding, and sends the draft back for a rewrite (up to 3 trials) if it isn't good enough.
 - **The approval gate** — every draft lands in a queue where a human approves, edits, or rejects it. Approving in live mode creates the Gmail draft; rejecting blocks that draft forever — a rejected draft can never be sent. This is the whole point: the AI does the work, the human stays in charge.
-- **Knowledge base** — upload the team's documents (`.txt`, `.md`), re-index, and the RAG answers update. The seed knowledge base is a realistic agency doc set.
+- **Knowledge base** — upload the team's documents (`.txt`, `.md`), re-index, and the RAG answers update. In demo mode it is seeded with a small shop's documents (delivery, returns, products, payment, care, contact); a live workspace starts empty and only shows what the user uploads.
 - **Dashboard** — volume by category, drafts pending, approval rate, and response time, plus the full email history.
 
 ## How it works
@@ -37,7 +37,7 @@ writer → proofreader → sendable? → queue for human approval (or rewrite, m
 - **State** is a typed `GraphState` (emails, current email, category, draft, RAG queries, retrieved docs, writer messages, sendable flag, trials).
 - **Durability** — the graph is compiled with a `SqliteSaver` checkpointer, one thread per run, so a run's state survives a restart and can be inspected afterwards.
 - **The graph never sends anything.** Its "send" node only marks a draft ready; the draft is persisted to the approval queue, and a Gmail draft is created only when a human approves it (live mode).
-- **Live by default, demo only on request.** Mailroom runs the real workflow out of the box: Groq LLM agents, real Gmail, real RAG (Chroma vector store with Gemini embeddings, or the keyword retriever over your real knowledge base when no Google key is set). It needs a `GROQ_API_KEY` — without one the app starts but refuses to run, and tells you exactly what to set. Nothing is faked. Set `MAILROOM_MODE=mock` only if you explicitly want the demo: a seeded fake inbox (7 realistic support emails across all 4 categories), a rule-based categorizer, and template drafts. All demo data is labelled as such in the API and the UI.
+- **Live by default, demo only on request.** Mailroom runs the real workflow out of the box: Groq LLM agents, real Gmail, real RAG (Chroma vector store with Gemini embeddings, or the keyword retriever over your real knowledge base when no Google key is set). It needs a `GROQ_API_KEY` — without one the app starts but refuses to run, and tells you exactly what to set. Nothing is faked. Set `MAILROOM_MODE=mock` only if you explicitly want the demo: a seeded fake inbox (8 realistic support emails across all 4 categories, French/English), a rule-based categorizer, and template drafts. All demo data is labelled as such in the API and the UI.
 
 ## Run it locally
 
@@ -145,7 +145,7 @@ cd backend && .venv/bin/python -m pytest tests/ -q
 - **No auth, no multi-tenancy.** Anyone who can reach the backend can read the inbox and approve drafts. Do not expose it publicly without adding authentication.
 - **Postgres on Supabase, SQLite locally.** Local runs persist in `backend/mailroom.db`; on Vercel the database is Supabase Postgres (`DATABASE_URL`) — it survives cold starts. The storage layer is isolated in `backend/app/db.py`, which translates the app's SQLite-style SQL to Postgres transparently; if `DATABASE_URL` is unset the app falls back to SQLite.
 - **Vercel Hobby limits.** One cron per day (fires anywhere within the scheduled hour, no retry on failure), 300-second function limit, runs are synchronous — the inbox poll is a cron-triggered job, not a daemon, and each run processes at most 10 emails.
-- **The demo data is synthetic.** The seeded inbox (demo mode only) and the starter knowledge base are fictional (an agency called Agentia). The categorizer and drafts in demo mode are rule-based, not LLM output.
+- **The demo data is synthetic.** The seeded inbox (demo mode only) and the demo knowledge base (`backend/demo_kb/`) are fictional — Maison Nour, a home-goods shop in Casablanca. The categorizer and drafts in demo mode are rule-based, not LLM output. Live workspaces start with an empty KB and only see documents the user uploads.
 
 ## License
 

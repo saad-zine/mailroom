@@ -26,12 +26,12 @@ def test_health_returns_200_mode_mock(client):
 
 
 def test_mock_categorize_routing_all_four_categories(client):
-    assert categorize("What are your pricing options? How much is the Pro plan?") \
-        == "product_enquiry"
-    assert categorize("I was charged twice, please refund the duplicate charge") \
-        == "customer_complaint"
-    assert categorize("Suggestion: it would be great if you added a Slack "
-                      "integration, I would love that") == "customer_feedback"
+    assert categorize("Quels sont les délais de livraison et les frais de "
+                      "port ?") == "product_enquiry"
+    assert categorize("Deux bols sont arrivés cassés, je veux un "
+                      "remboursement") == "customer_complaint"
+    assert categorize("Bravo pour l'emballage, continuez comme ça") \
+        == "customer_feedback"
     assert categorize("CONGRATULATIONS you won a crypto lottery prize, "
                       "claim your reward") == "unrelated"
     # The seeded inbox itself covers all four categories.
@@ -53,11 +53,11 @@ def test_mock_run_completes_end_to_end_and_produces_pending_drafts(client):
                      "email_writer", "email_proofreader", "send_email"):
         assert expected in nodes, f"missing node {expected} in {nodes}"
     drafts = client.get("/api/drafts?status=pending").json()["drafts"]
-    # 7 seeded emails minus 1 unrelated (skipped) = 6 pending drafts.
-    assert len(drafts) == 6, drafts
+    # 8 seeded emails minus 1 unrelated (skipped) = 7 pending drafts.
+    assert len(drafts) == 7, drafts
     assert all(d["status"] == "pending" for d in drafts)
     assert all(d["proofreader_feedback"] for d in drafts)
-    assert all("Agentia Team" in d["body"] for d in drafts)
+    assert all("Maison Nour" in d["body"] for d in drafts)
 
 
 def test_approve_records_decision_and_second_approve_409(client):
@@ -92,11 +92,11 @@ def test_reject_blocks_sending(client):
 
 
 def test_kb_upload_and_retrieve_returns_seed_content(client):
-    # Seed content is retrievable: agency.txt was seeded on first start.
-    hits = kb.retrieve("Pro Plan pricing $49 per month", k=5)
-    assert hits, "KB retrieve returned nothing for a pricing query"
-    assert any("Pro Plan" in h["chunk"] or "$49" in h["chunk"]
-               for h in hits), hits
+    # Seed content is retrievable: the demo KB is seeded in mock mode.
+    hits = kb.retrieve("retour 14 jours article cassé", k=5)
+    assert hits, "KB retrieve returned nothing for a returns query"
+    assert any("14 jours" in h["chunk"] for h in hits), hits
+    assert any(h["source"] == "Retours" for h in hits), hits
     # Upload a new doc, then retrieve it.
     resp = client.post(
         "/api/kb/upload",
@@ -117,19 +117,19 @@ def test_edit_draft_while_pending(client):
     drafts = client.get("/api/drafts?status=pending").json()["drafts"]
     draft_id = drafts[0]["id"]
     resp = client.put(f"/api/drafts/{draft_id}",
-                      json={"body": "Dear Customer,\n\nEdited body.\n\nBest regards,\nThe Agentia Team"})
+                      json={"body": "Dear Customer,\n\nEdited body.\n\nBest regards,\nThe Maison Nour team"})
     assert resp.status_code == 200, resp.text
     assert resp.json()["draft"]["body"].startswith("Dear Customer")
 
 
 def test_stats_shape(client):
     stats = client.get("/api/stats").json()
-    assert stats["total_emails"] == 7
+    assert stats["total_emails"] == 8
     assert stats["by_category"]["product_enquiry"] == 3
     assert stats["by_category"]["customer_complaint"] == 2
-    assert stats["by_category"]["customer_feedback"] == 1
+    assert stats["by_category"]["customer_feedback"] == 2
     assert stats["by_category"]["unrelated"] == 1
-    assert stats["pending_drafts"] + stats["approved"] + stats["rejected"] == 6
+    assert stats["pending_drafts"] + stats["approved"] + stats["rejected"] == 7
 
 
 # ---------------------------------------------------------------- live mode

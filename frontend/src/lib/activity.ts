@@ -7,7 +7,11 @@ export type StoredRun = Run & { emails: number };
 
 export function recordRun(run: Run, emails = 0) {
   try {
-    const counted = run.steps.filter((step) => step.node === 'load_inbox_emails').length;
+    // The graph emits one "load_inbox_emails" step per email plus a
+    // closing empty one; count the steps that actually name an email.
+    const counted = run.steps.filter((step) =>
+      /^Loaded email #\d+/.test(step.detail ?? ''),
+    ).length;
     const total = Math.max(emails, counted);
     if (total === 0) return;
     const current = listRuns().filter((entry) => entry.run_id !== run.run_id);

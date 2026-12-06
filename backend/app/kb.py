@@ -105,9 +105,8 @@ def _tokens(text: str) -> set[str]:
 def retrieve(query: str, k: int = 3, workspace: str = "local") -> list[dict]:
     """Keyword-overlap retrieval. Returns [{chunk, source}].
 
-    Every result carries source 'mock' in mock mode (the chunk's own source
-    is kept as the doc name; the mock marker lives in the run/draft record
-    and in rag_context entries built by mock_engine).
+    The source is the document name (e.g. 'Livraison'). The demo marker
+    lives in the run and draft records, not in the source field.
     """
     query_tokens = _tokens(query)
     with connect() as conn:
@@ -128,15 +127,25 @@ def retrieve(query: str, k: int = 3, workspace: str = "local") -> list[dict]:
 
 
 def seed_kb(workspace: str = "local") -> None:
-    """Seed the KB with data/agency.txt on first use (idempotent)."""
+    """Seed the demo KB (mock mode only) on first use (idempotent).
+
+    Live workspaces start with an empty knowledge base; the user uploads
+    their own documents. Seeding a fictional business into a real
+    workspace would be invented data.
+    """
     if list_docs(workspace):
         return
-    agency = settings.data_dir / "agency.txt"
-    if agency.exists():
+    if settings.mode != "mock":
+        return
+    demo_dir = settings.base_dir / "demo_kb"
+    if not demo_dir.is_dir():
+        return
+    for path in sorted(demo_dir.glob("*.txt")):
+        name = path.stem.replace("-", " ").title()
         add_doc(
-            "agency.txt",
-            agency.read_text(encoding="utf-8"),
-            source="agency.txt",
+            name,
+            path.read_text(encoding="utf-8"),
+            source=name,
             workspace=workspace,
         )
 

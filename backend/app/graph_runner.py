@@ -249,11 +249,16 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
         return _record_step(run_id, seq, "skip_unrelated_email",
                             f"Email #{email['id']} skipped ({category})")
 
-    # RAG context for the draft record.
+    # RAG context for the draft record. Only product mail goes through
+    # retrieval in this workflow; attaching KB chunks to a complaint or
+    # feedback draft would claim grounding that never happened.
     if mode == "mock":
-        rag_context = mock_engine.mock_rag(
-            email.get("subject", "") + " " + email.get("body", ""))
         source = "mock"
+        rag_context = (
+            mock_engine.mock_rag(
+                email.get("subject", "") + " " + email.get("body", ""))
+            if category == "product_enquiry" else []
+        )
     else:
         # Live mode: only what the real RAG actually retrieved. Never
         # substitute mock content for a real draft's grounding.
@@ -276,8 +281,7 @@ def _process_one_email(run_id: int, seq: int, email: dict, workspace: str = "loc
                    proofreader_feedback, rag_context_json, status, created_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)""",
             (workspace, email["id"], email.get("sender"), email.get("subject"),
-             category, draft_body, feedback, to_json(
-                 [{**c, "source": source} for c in rag_context]),
+             category, draft_body, feedback, to_json(rag_context),
              utcnow_iso()),
         )
     return _record_step(run_id, seq, "send_email",

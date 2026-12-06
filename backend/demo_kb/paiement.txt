@@ -1,0 +1,7 @@
+Paiement / Payment
+
+- Carte bancaire (Visa, Mastercard) sur le site. / Card payments (Visa, Mastercard) on the website.
+- Paiement à la livraison à Casablanca uniquement, en espèces. / Cash on delivery in Casablanca only.
+- Virement bancaire pour les commandes de plus de 2 000 MAD. / Bank transfer for orders over 2,000 MAD.
+- Pas de paiement en plusieurs fois. / No instalment payments.
+- Facture disponible sur demande. / Invoice available on request.

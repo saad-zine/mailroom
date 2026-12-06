@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { View } from '../App';
 import { isDemoSignedIn } from '../lib/demoAuth';
+import { api } from '../lib/api';
 
 export function TopBar({
   email,
@@ -12,7 +13,15 @@ export function TopBar({
   onSignOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [demo, setDemo] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api
+      .health()
+      .then((health) => setDemo(health.demo))
+      .catch(() => setDemo(false));
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -32,17 +41,27 @@ export function TopBar({
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-4 lg:px-6">
-      <a
-        href="/app"
-        onClick={(event) => {
-          event.preventDefault();
-          onNavigate('review');
-        }}
-        aria-label="Mailroom Review"
-        className="flex min-h-8 shrink-0 items-center rounded-lg px-1 focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
-      >
-        <img src="/mailroom-logo.svg" alt="Mailroom" className="h-[18px] w-auto" />
-      </a>
+      <div className="flex min-h-8 shrink-0 items-center gap-2">
+        <a
+          href="/app"
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate('review');
+          }}
+          aria-label="Mailroom Review"
+          className="flex min-h-8 shrink-0 items-center rounded-lg px-1 focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+        >
+          <img src="/mailroom-logo.svg" alt="Mailroom" className="h-[18px] w-auto" />
+        </a>
+        {demo && (
+          <span
+            className="rounded border border-border px-1.5 py-0.5 text-[12px] leading-4 text-muted"
+            title="Demo data — mock mode"
+          >
+            Demo
+          </span>
+        )}
+      </div>
 
       <div ref={rootRef} className="relative">
         <button

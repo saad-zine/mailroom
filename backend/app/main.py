@@ -323,8 +323,6 @@ def get_email(email_id: int, workspace: str = Depends(current_workspace)):
             f"{email['subject']} {email['body']}") \
             if settings.mode == "mock" else kb.retrieve(
             f"{email['subject']} {email['body']}", 3, workspace)
-        rag_context = [{"chunk": c["chunk"], "source": settings.mode}
-                       for c in rag_context]
     return {"email": email, "draft": draft, "rag_context": rag_context}
 
 

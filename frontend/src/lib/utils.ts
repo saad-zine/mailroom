@@ -30,8 +30,12 @@ export function formatDateTime(iso: string | null): string {
 
 export function senderName(sender: string): string {
   const m = sender.match(/^([^<]+)</);
-  if (m) return m[1].trim().replace(/^"|"$/g, '');
-  return sender.split('@')[0];
+  const raw = (m ? m[1].trim().replace(/^"|"$/g, '') : sender.split('@')[0]) ?? '';
+  const words = raw.split(/[._\-\s+]+/).filter(Boolean);
+  if (words.length === 0) return raw;
+  return words
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 export function initials(sender: string): string {
