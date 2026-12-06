@@ -110,7 +110,17 @@ class Settings:
         self.supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
         self.supabase_anon_key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
         self.supabase_jwt_secret = os.environ.get("SUPABASE_JWT_SECRET", "").strip()
-        self.auth_enabled = bool(self.supabase_url)
+        # auth_configured: the backend can actually verify Supabase tokens.
+        # auth_enabled is the resolved switch. If the frontend has a
+        # Supabase URL (so it issues tokens) but the backend does not, we
+        # refuse data access instead of silently sharing the 'local'
+        # workspace. The explicit MAILROOM_AUTH=off escape hatch keeps
+        # self-hosted single-user deployments working.
+        self.auth_configured = bool(self.supabase_url)
+        auth_off = os.environ.get("MAILROOM_AUTH", "").strip().lower() == "off"
+        self.auth_enabled = self.auth_configured and not auth_off
+        if auth_off:
+            self.auth_enabled = False
 
         self.google_client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
         self.google_client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()

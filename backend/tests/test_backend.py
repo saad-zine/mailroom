@@ -236,6 +236,16 @@ def test_nodes_raise_clear_error_without_llm_in_live_mode():
 # the seeded-inbox assertions above, so the totals they change do not
 # affect them.
 
+def test_bearer_token_without_backend_auth_is_refused(client, monkeypatch):
+    # Frontend configured with Supabase, backend not: accepting the token
+    # would put every user in the shared 'local' workspace.
+    monkeypatch.setattr(settings, "supabase_url", "")
+    monkeypatch.setattr(settings, "auth_enabled", False)
+    resp = client.get("/api/emails", headers={"Authorization": "Bearer anything"})
+    assert resp.status_code == 503
+    assert "SUPABASE_URL" in resp.json()["detail"]
+
+
 def test_gmail_connect_says_when_oauth_is_not_configured(client, monkeypatch):
     monkeypatch.setattr(settings, "google_client_id", "")
     monkeypatch.setattr(settings, "google_client_secret", "")

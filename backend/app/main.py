@@ -217,6 +217,7 @@ def health():
         "vector_rag_available": settings.vector_rag_available,
         "missing_keys": settings.missing_keys,
         "setup_hint": settings.setup_hint,
+        "auth": settings.auth_enabled,
     }
 
 
@@ -232,6 +233,7 @@ def get_settings():
         "vector_rag_available": settings.vector_rag_available,
         "missing_keys": settings.missing_keys,
         "setup_hint": settings.setup_hint,
+        "auth": settings.auth_enabled,
         "version": VERSION,
     }
 

@@ -103,6 +103,7 @@ export interface Health {
   vector_rag_available?: boolean;
   missing_keys?: string[];
   setup_hint?: string | null;
+  auth?: boolean;
 }
 
 export interface Stats {
@@ -126,6 +127,7 @@ export interface SettingsInfo {
   vector_rag_available?: boolean;
   missing_keys?: string[];
   setup_hint?: string | null;
+  auth?: boolean;
 }
 
 export class ApiError extends Error {

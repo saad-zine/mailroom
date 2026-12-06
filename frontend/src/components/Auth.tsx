@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { api } from '../lib/api';
 import { signInDemo } from '../lib/demoAuth';
 import { authEnabled, storeToken, supabase } from '../lib/supabase';
 
@@ -21,6 +22,19 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
 
   const isSignin = mode === 'signin';
   const localMode = !authEnabled && import.meta.env.DEV;
+  const [backendAuth, setBackendAuth] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api
+      .health()
+      .then((health) => setBackendAuth(Boolean(health.auth)))
+      .catch(() => setBackendAuth(null));
+  }, []);
+
+  // The frontend has a Supabase project but the backend cannot verify its
+  // tokens: signing in would land in the shared local workspace. Block it
+  // and say why instead.
+  const mismatched = authEnabled && backendAuth === false;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -66,7 +80,17 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
         </a>
 
         <div className="flex flex-1 items-center py-10">
-          {!authEnabled ? (
+          {mismatched ? (
+            <div className="w-full max-w-[360px]">
+              <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.01em]">
+                Authentication is misconfigured
+              </h1>
+              <p className="mt-4 text-[14px] leading-relaxed text-[#5c5c5c]">
+                The frontend has a Supabase project, but the backend does not. Set
+                SUPABASE_URL on the backend so tokens can be verified, then reload.
+              </p>
+            </div>
+          ) : !authEnabled ? (
             <div className="w-full max-w-[360px]">
               <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.01em]">
                 {localMode ? 'Local workspace' : 'Sign-in is not configured'}

@@ -58,6 +58,15 @@ def verify_token(token: str) -> dict:
 def current_workspace(request: Request) -> str:
     """FastAPI dependency: the workspace id for this request."""
     if not settings.auth_enabled:
+        # A bearer token means the caller expects a real workspace. If the
+        # backend has no Supabase URL, accepting the request would put every
+        # user in the shared 'local' workspace. Refuse instead.
+        if request.headers.get("Authorization", "").lower().startswith("bearer "):
+            raise HTTPException(
+                status_code=503,
+                detail="This deployment has authentication disabled, but the "
+                       "client sent a token. Set SUPABASE_URL on the backend "
+                       "or run the client without Supabase.")
         request.state.claims = {}
         _ensure_seeded("local")
         return "local"
