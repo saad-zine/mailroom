@@ -61,3 +61,25 @@ observer.ai, observer.app, getobserver.com, useobserver.com, observerhq.com
 different TLD or a modifier, or the name needs one more pass.
 **Given up:** nothing yet; rebrand work stays blocked on the backend working
 first, per the agreed order.
+
+### 2026-12-06 — AMD Radeon Token Factory evaluated, not adopted for v1
+**Decision:** stay on Groq for v1. Keep the LLM client provider-agnostic
+(OpenAI-compatible base URL, model and key from env) so AMD can be adopted
+later by changing environment variables only.
+**Why:** Token Factory is China-site only; its terms describe a free
+trial/development service, not production; published quota figures conflict;
+and email content would leave to a China-hosted service. None of these are
+acceptable defaults for an inbox product, even a free pilot. Groq's limits are
+documented and it is already the roadmap's assumption.
+**Given up:** a larger free daily allowance. Revisit only if Groq's 200k
+tokens/day is still the binding constraint after BYOK lands.
+
+### 2026-12-06 — V1 capacity policy: shared key for demos, BYOK per pilot user
+**Decision:** the shared free Groq key is a demo allocation: ~10-30 emails/day,
+processed sequentially (roughly one email per minute at 8k TPM). Pilot users
+bring their own Groq key (Phase 3 BYOK), so each carries their own daily cap.
+**Why:** one email triggers 3-4 model calls (~5-8k tokens; up to ~8 calls with
+rewrites), so the 200k tokens/day cap binds long before the 1k requests/day
+cap. Ten concurrent users would also exhaust the 8k TPM allowance.
+**Given up:** a shared-key multi-user pilot. Per-user keys are the pilot's
+shape anyway (3-5 businesses), so this costs nothing real.
