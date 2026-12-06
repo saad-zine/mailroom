@@ -34,6 +34,11 @@ SCOPES = " ".join([
 def _fernet() -> Fernet:
     key = settings.token_encryption_key
     if not key:
+        # The fallback key is for local development only. A hosted
+        # deployment must supply its own key: a refresh token encrypted
+        # with a key that lives in the repository is not protected.
+        if settings.auth_enabled:
+            raise RuntimeError("MAILROOM_TOKEN_KEY is required for hosted Gmail")
         key = base64.urlsafe_b64encode(
             hashlib.sha256(b"mailroom-local-dev-token-key").digest()
         ).decode()

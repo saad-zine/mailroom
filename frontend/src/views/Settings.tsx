@@ -10,6 +10,12 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [gmailNotice] = useState<string | null>(() => {
+    const result = new URLSearchParams(window.location.search).get('gmail');
+    if (result === 'connected') return 'Gmail connected.';
+    if (result === 'error') return "Couldn't connect Gmail. Try again.";
+    return null;
+  });
 
   const load = () => {
     Promise.all([api.gmailStatus(), api.me()])
@@ -38,8 +44,8 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
     try {
       const { url } = await api.gmailConnect();
       window.location.href = url;
-    } catch {
-      setActionError("Can't connect Gmail. Try again.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Can't connect Gmail. Try again.");
       setBusy(false);
     }
   };
@@ -50,8 +56,8 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
     try {
       await api.gmailDisconnect();
       setGmail(await api.gmailStatus());
-    } catch {
-      setActionError("Can't disconnect Gmail. Try again.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Can't disconnect Gmail. Try again.");
     } finally {
       setBusy(false);
     }
@@ -82,6 +88,7 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
                   Last synced {formatDateTime(gmail.last_sync_at)}
                 </p>
               )}
+              {gmailNotice && <p className="mt-2 text-[14px] text-muted">{gmailNotice}</p>}
               {actionError && <p className="mt-2 text-[14px] text-ink">{actionError}</p>}
               <div className="mt-3">
                 {gmail?.connected ? (

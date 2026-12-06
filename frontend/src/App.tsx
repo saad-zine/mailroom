@@ -12,10 +12,22 @@ import { storeToken, supabase } from './lib/supabase';
 
 export type View = 'review' | 'knowledge' | 'activity' | 'settings';
 
+function initialView(): View {
+  // The Gmail OAuth callback returns to /app?view=settings; open Settings
+  // there instead of dropping the user on Review.
+  const requested = new URLSearchParams(window.location.search).get('view');
+  return requested === 'settings' || requested === 'knowledge' || requested === 'activity'
+    ? requested
+    : 'review';
+}
+
 export default function App() {
-  const [view, setView] = useState<View>('review');
-  const [signedIn, setSignedIn] = useState(isDemoSignedIn);
-  const [authChecked, setAuthChecked] = useState(() => !supabase || isDemoSignedIn());
+  const [view, setView] = useState<View>(initialView);
+  // The localStorage demo session is a local-dev convenience only. A
+  // production build must never treat it as authentication.
+  const demoAllowed = import.meta.env.DEV && !supabase;
+  const [signedIn, setSignedIn] = useState(() => demoAllowed && isDemoSignedIn());
+  const [authChecked, setAuthChecked] = useState(() => !supabase || (demoAllowed && isDemoSignedIn()));
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {

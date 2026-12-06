@@ -142,21 +142,28 @@ def get_me(request: Request, workspace: str = Depends(current_workspace)):
 def gmail_connect(workspace: str = Depends(current_workspace)):
     if not settings.gmail_oauth_configured:
         raise HTTPException(status_code=503, detail="Gmail OAuth is not configured")
+    if not settings.token_encryption_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Gmail OAuth needs MAILROOM_TOKEN_KEY to encrypt refresh tokens.")
     return {"url": gmail_cloud.authorize_url(workspace)}
 
 
 @app.get("/api/gmail/callback")
 def gmail_callback(code: str | None = None, state: str | None = None,
                    error: str | None = None):
-    base = settings.app_url or "/"
+    # The SPA shell lives at /app; /settings is not a server route, so the
+    # old redirect landed on a 404. Return to the app with the settings view.
+    base = settings.app_url.rstrip("/") if settings.app_url else ""
+    target = f"{base}/app?view=settings"
     if error or not code or not state:
-        return RedirectResponse(url=f"{base}/settings?gmail=error", status_code=302)
+        return RedirectResponse(url=f"{target}&gmail=error", status_code=302)
     try:
         gmail_cloud.exchange_code(code, state)
     except Exception as exc:
         print(f"[gmail] oauth callback failed: {exc}")
-        return RedirectResponse(url=f"{base}/settings?gmail=error", status_code=302)
-    return RedirectResponse(url=f"{base}/settings?gmail=connected", status_code=302)
+        return RedirectResponse(url=f"{target}&gmail=error", status_code=302)
+    return RedirectResponse(url=f"{target}&gmail=connected", status_code=302)
 
 
 @app.get("/api/gmail/status")

@@ -232,6 +232,34 @@ def test_nodes_raise_clear_error_without_llm_in_live_mode():
 # the seeded-inbox assertions above, so the totals they change do not
 # affect them.
 
+def test_gmail_connect_says_when_oauth_is_not_configured(client, monkeypatch):
+    monkeypatch.setattr(settings, "google_client_id", "")
+    monkeypatch.setattr(settings, "google_client_secret", "")
+    monkeypatch.setattr(settings, "gmail_redirect_uri", "")
+    resp = client.get("/api/gmail/connect")
+    assert resp.status_code == 503
+    assert "not configured" in resp.json()["detail"]
+
+
+def test_gmail_connect_refuses_without_token_encryption_key(client, monkeypatch):
+    monkeypatch.setattr(settings, "google_client_id", "client-id")
+    monkeypatch.setattr(settings, "google_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "gmail_redirect_uri", "http://localhost/api/gmail/callback")
+    monkeypatch.setattr(settings, "token_encryption_key", "")
+    resp = client.get("/api/gmail/connect")
+    assert resp.status_code == 503
+    assert "MAILROOM_TOKEN_KEY" in resp.json()["detail"]
+
+
+def test_gmail_callback_returns_to_the_app_settings_view(client, monkeypatch):
+    monkeypatch.setattr(settings, "app_url", "https://example.test")
+    resp = client.get("/api/gmail/callback?error=access_denied",
+                      follow_redirects=False)
+    assert resp.status_code == 302
+    assert resp.headers["location"] == (
+        "https://example.test/app?view=settings&gmail=error")
+
+
 def test_paste_email_rejects_missing_body(client):
     resp = client.post("/api/emails", json={
         "sender": "salma@example.com", "subject": "Question", "body": "   "})
