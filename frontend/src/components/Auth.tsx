@@ -46,8 +46,14 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
         return;
       }
       if (isSignin) {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error: authError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (authError) throw authError;
+        // The auth listener stores the token too, but it runs on the next
+        // tick; store it now so /api/me never races an empty localStorage.
+        if (data.session) storeToken(data.session.access_token);
       } else {
         const { data, error: authError } = await supabase.auth.signUp({ email, password });
         if (authError) throw authError;
