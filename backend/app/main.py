@@ -25,7 +25,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Uploa
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from . import gmail_cloud, gmail_webhook, kb, mock_engine
+from . import gmail_cloud, gmail_webhook, inbound, kb, mock_engine
 from .auth import current_workspace, require_cron_secret
 from .config import VERSION, settings
 from .db import connect, from_json, to_json, utcnow_iso, init_db
@@ -47,6 +47,7 @@ app = FastAPI(title="Mailroom — AI email copilot for customer support",
 # Belt and braces: the tables must exist even if a caller never runs the
 # lifespan (e.g. TestClient used without a context manager).
 init_db()
+app.include_router(inbound.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -222,7 +223,7 @@ def health():
 
 
 @app.get("/api/settings")
-def get_settings():
+def get_settings(workspace: str = Depends(current_workspace)):
     return {
         "mode": settings.mode,
         "provider": settings.provider,
@@ -234,6 +235,9 @@ def get_settings():
         "missing_keys": settings.missing_keys,
         "setup_hint": settings.setup_hint,
         "auth": settings.auth_enabled,
+        "inbound_enabled": settings.inbound_enabled,
+        "inbound_address": (inbound.address_for(workspace)
+                            if settings.inbound_enabled else None),
         "version": VERSION,
     }
 

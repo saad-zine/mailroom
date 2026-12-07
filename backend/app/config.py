@@ -140,6 +140,12 @@ class Settings:
         self.pubsub_topic = os.environ.get("GMAIL_PUBSUB_TOPIC", "").strip()
         self.pubsub_audience = os.environ.get("GMAIL_PUBSUB_AUDIENCE", "").strip()
         self.cron_secret = os.environ.get("CRON_SECRET", "").strip()
+        # Forward-to-address intake (Phase 2): the operator points an email
+        # provider's inbound webhook at /api/inbound/email. INBOUND_DOMAIN
+        # is the domain the provider accepts mail for; INBOUND_SECRET is
+        # the shared secret the provider sends in X-Inbound-Secret.
+        self.inbound_domain = os.environ.get("INBOUND_DOMAIN", "").strip()
+        self.inbound_secret = os.environ.get("INBOUND_SECRET", "").strip()
 
     @property
     def gmail_oauth_configured(self) -> bool:
@@ -191,6 +197,10 @@ class Settings:
             "Gmail stays disconnected until you add credentials.json "
             "(see README)."
         )
+
+    @property
+    def inbound_enabled(self) -> bool:
+        return bool(self.inbound_domain and self.inbound_secret)
 
     @property
     def demo_mode(self) -> bool:

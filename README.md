@@ -58,7 +58,18 @@ npm run dev            # http://localhost:5173
 
 Try it: set `GROQ_API_KEY` in `backend/.env`, upload a `.txt` file in the **Knowledge base**, then click **Add email** on Review and paste a customer message — it joins the queue and the real workflow drafts a reply from your documents. With Gmail connected, **Sync now** processes the real inbox instead. Then approve one draft, reject another with a reason, and see the decided states stick.
 
-To connect a real Gmail inbox, supply a `credentials.json` for a Google Cloud project with the Gmail API enabled (see `backend/.env.example`); Mailroom only ever reads mail and creates drafts — it never sends without approval. Set `GOOGLE_API_KEY` as well for Gemini embeddings (vector RAG); without it, RAG uses the keyword retriever over your real knowledge base.
+Public intake without Google scopes: forward a customer email to
+`<token>@INBOUND_DOMAIN` (shown in Settings) and it enters the same queue.
+The endpoint is `POST /api/inbound/email` with an `X-Inbound-Secret` header; a
+free Cloudflare Email Worker can post to it. See `PRODUCTION_SETUP.md` for the
+contract.
+
+To connect a real Gmail inbox (self-host/personal only), supply a
+`credentials.json` for a Google Cloud project with the Gmail API enabled (see
+`backend/.env.example`); Mailroom only ever reads mail and creates drafts — it
+never sends without approval. Set `GOOGLE_API_KEY` as well for Gemini
+embeddings (vector RAG); without it, RAG uses the keyword retriever over your
+real knowledge base.
 
 Want the demo instead? Set `MAILROOM_MODE=mock` in `backend/.env` — that seeds the fake inbox and runs the rule-based demo. It is opt-in only, never the default.
 

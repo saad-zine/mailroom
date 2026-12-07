@@ -128,6 +128,8 @@ export interface SettingsInfo {
   missing_keys?: string[];
   setup_hint?: string | null;
   auth?: boolean;
+  inbound_enabled?: boolean;
+  inbound_address?: string | null;
 }
 
 export class ApiError extends Error {

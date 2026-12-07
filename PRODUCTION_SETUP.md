@@ -98,6 +98,30 @@ Gmail push notifications contain only `emailAddress` + `historyId`. The webhook
 verifies Google's JWT, fetches the full message bodies with `users.messages.get`,
 deduplicates by Gmail message id, and queues processing jobs.
 
+## 2b. Forward-to-address intake (public, no Google scopes)
+
+This is the public intake path the roadmap asks for. Each workspace gets
+`<token>@INBOUND_DOMAIN`; forwarding a customer message there stores it with
+`source='forward'` and runs the same workflow.
+
+The app expects a tiny provider contract:
+
+```
+POST https://<app>/api/inbound/email
+X-Inbound-Secret: <INBOUND_SECRET>
+{"to": "...", "from": "...", "subject": "...", "text": "..."}
+```
+
+Any provider that can POST parsed mail works with a small adapter. Verified
+option: **Cloudflare Email Routing** sends to an **Email Worker** for free; the
+Worker posts the parsed fields to the endpoint with the secret. The roadmap
+flags Cloudflare Email Routing/Workers limits as unverified, so confirm them
+before relying on volume. The webhook runs the workflow synchronously; if the
+run fails, the email is still stored and can be processed by **Sync now**.
+
+Set `INBOUND_DOMAIN` and `INBOUND_SECRET` on the backend. Without them the
+endpoint returns 503 and Settings says forwarding is not configured.
+
 ## 3. Vercel crons
 
 `vercel.json` schedules two jobs on Hobby (once per day each):

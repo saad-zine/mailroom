@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type GmailStatus, type Me } from '../lib/api';
+import { api, type GmailStatus, type Me, type SettingsInfo } from '../lib/api';
 import { formatDateTime } from '../lib/utils';
 import { Button, ErrorState, PageHeader, SkeletonRows } from '../components/ui';
 
@@ -11,6 +11,7 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
   const gmailAvailable = Boolean(import.meta.env.VITE_GMAIL_OAUTH);
   const [gmail, setGmail] = useState<GmailStatus | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const [info, setInfo] = useState<SettingsInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
   });
 
   const load = () => {
-    const requests: [Promise<GmailStatus>, Promise<Me>] = [
+    const requests: [Promise<GmailStatus>, Promise<Me>, Promise<SettingsInfo>] = [
       gmailAvailable
         ? api.gmailStatus()
         : Promise.resolve({
@@ -34,11 +35,13 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
             scopes: [],
           }),
       api.me(),
+      api.settings(),
     ];
     Promise.all(requests)
-      .then(([gmailStatus, profile]) => {
+      .then(([gmailStatus, profile, settingsInfo]) => {
         setGmail(gmailStatus);
         setMe(profile);
+        setInfo(settingsInfo);
         setError(null);
       })
       .catch(() => setError("Can't reach the server."))
@@ -134,11 +137,23 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
               ) : (
                 <>
                   <p className="mt-1 text-[14px] text-muted">
-                    Mail arrives by pasting a message on Review.
+                    Forward a customer email to your address, or paste it on Review.
                   </p>
-                  <p className="mt-1 text-[12px] text-muted">
-                    This deployment does not use the Gmail API.
-                  </p>
+                  {info?.inbound_address ? (
+                    <>
+                      <p className="mt-2 font-mono text-[14px] break-all text-ink">
+                        {info.inbound_address}
+                      </p>
+                      <p className="mt-1 text-[12px] text-muted">
+                        In Gmail: Settings → Forwarding → Add a forwarding address, confirm it, then
+                        forward a message here.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-1 text-[12px] text-muted">
+                      Forwarding is not configured on this deployment. Paste works now.
+                    </p>
+                  )}
                 </>
               )}
             </section>

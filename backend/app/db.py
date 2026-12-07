@@ -102,6 +102,12 @@ CREATE TABLE IF NOT EXISTS gmail_connections(
     status TEXT DEFAULT 'connected',
     created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS inbound_addresses(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    workspace_id TEXT NOT NULL UNIQUE,
+    token TEXT NOT NULL UNIQUE,
+    created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS processed_messages(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     workspace_id TEXT NOT NULL,
@@ -343,6 +349,7 @@ TENANT_COLUMNS = {
     "kb_chunks": [("workspace_id", "TEXT DEFAULT 'local'")],
     "runs": [("workspace_id", "TEXT DEFAULT 'local'")],
     "run_steps": [("workspace_id", "TEXT DEFAULT 'local'")],
+    "inbound_addresses": [],
 }
 
 

@@ -306,6 +306,71 @@ def test_gmail_callback_returns_to_the_app_settings_view(client, monkeypatch):
         "https://example.test/app?view=settings&gmail=error")
 
 
+def test_forward_address_is_unique_and_round_trips(client, monkeypatch):
+    from app import inbound
+
+    monkeypatch.setattr(settings, "inbound_domain", "inbound.example.test")
+    monkeypatch.setattr(settings, "inbound_secret", "forward-secret")
+    first = inbound.address_for("workspace-a")
+    second = inbound.address_for("workspace-a")
+    other = inbound.address_for("workspace-b")
+    assert first == second
+    assert first != other
+    assert first.endswith("@inbound.example.test")
+    assert inbound.workspace_for_address(first) == "workspace-a"
+
+
+def test_inbound_webhook_rejects_bad_secret_and_unknown_address(client, monkeypatch):
+    from app import inbound
+
+    monkeypatch.setattr(settings, "inbound_domain", "inbound.example.test")
+    monkeypatch.setattr(settings, "inbound_secret", "forward-secret")
+    address = inbound.address_for("workspace-forward")
+    payload = {"to": address, "from": "customer@example.com",
+               "subject": "Question", "text": "Bonjour"}
+    assert client.post("/api/inbound/email", json=payload).status_code == 401
+    assert client.post("/api/inbound/email", json=payload,
+                       headers={"X-Inbound-Secret": "wrong"}).status_code == 401
+    unknown = dict(payload, to="abcdef1234@inbound.example.test")
+    assert client.post("/api/inbound/email", json=unknown,
+                       headers={"X-Inbound-Secret": "forward-secret"}).status_code == 404
+
+
+def test_inbound_webhook_stores_and_processes_a_forwarded_email(client, monkeypatch):
+    from app import inbound
+
+    monkeypatch.setattr(settings, "inbound_domain", "inbound.example.test")
+    monkeypatch.setattr(settings, "inbound_secret", "forward-secret")
+    address = inbound.address_for("workspace-forward")
+    response = client.post(
+        "/api/inbound/email",
+        headers={"X-Inbound-Secret": "forward-secret"},
+        json={
+            "to": address,
+            "from": "Salma <salma@example.com>",
+            "subject": "Délais de livraison à Casablanca",
+            "text": "Bonjour, quels sont les délais de livraison à Casablanca ?",
+        },
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["workspace_id"] == "workspace-forward"
+    assert body["processed"] is True
+
+    from app.db import connect as db_connect
+
+    with db_connect() as conn:
+        row = conn.execute(
+            "SELECT source, status FROM emails WHERE id=?", (body["id"],)).fetchone()
+        draft = conn.execute(
+            "SELECT status, category FROM drafts WHERE email_id=?",
+            (body["id"],)).fetchone()
+    assert row["source"] == "forward"
+    assert row["status"] == "drafted"
+    assert draft["status"] == "pending"
+    assert draft["category"] == "product_enquiry"
+
+
 def test_paste_email_rejects_missing_body(client):
     resp = client.post("/api/emails", json={
         "sender": "salma@example.com", "subject": "Question", "body": "   "})
