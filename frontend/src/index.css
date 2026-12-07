@@ -22,9 +22,20 @@
   src: url('/fonts/geist-mono-normal-300-600.woff2') format('woff2');
 }
 
+/* Instrument Serif is already in public/fonts; it was unused. One italic
+   line on the landing page is the only place it appears. */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/instrument-serif-italic-400.woff2') format('woff2');
+}
+
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif;
 
   --color-ink: #f2f2f2;
   --color-body: #d0d0d0;

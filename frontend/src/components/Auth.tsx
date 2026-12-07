@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { api } from '../lib/api';
 import { signInDemo } from '../lib/demoAuth';
 import { authEnabled, storeToken, supabase } from '../lib/supabase';
+import { GoogleGlyph } from './GoogleGlyph';
 
 function authMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -35,6 +36,27 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
   // tokens: signing in would land in the shared local workspace. Block it
   // and say why instead.
   const mismatched = authEnabled && backendAuth === false;
+
+  const signInWithGoogle = async () => {
+    if (!supabase) return;
+    setError(null);
+    setBusy(true);
+    try {
+      // Google has already verified the address, so this skips the
+      // confirmation email entirely. The provider itself is free; the
+      // Google client lives in Supabase (Authentication -> Providers).
+      // Supabase returns the token in the URL fragment; the auth listener
+      // stores it and flips the app to signed-in. Nothing else to do here.
+      const { error: authError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/app` },
+      });
+      if (authError) throw authError;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't reach Google. Try again.");
+      setBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -132,7 +154,23 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
                 {isSignin ? 'Log in' : 'Create account'}
               </h1>
 
-              <div className="mt-6 space-y-4">
+              <button
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                disabled={busy}
+                className="mt-6 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-[10px] border border-[#e2e2e2] bg-white text-[14px] font-medium text-[#0a0a0a] transition-colors duration-150 hover:border-[#c4c4c4] hover:bg-[#f5f5f5] focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+              >
+                <GoogleGlyph />
+                Continue with Google
+              </button>
+
+              <div className="my-6 flex items-center gap-3 text-[12px] text-[#9a9a9a]" aria-hidden="true">
+                <span className="h-px flex-1 bg-[#e2e2e2]" />
+                or
+                <span className="h-px flex-1 bg-[#e2e2e2]" />
+              </div>
+
+              <div className="space-y-4">
                 <label className="block">
                   <span className="mb-2 block text-[12px] text-[#5c5c5c]">Email</span>
                   <input

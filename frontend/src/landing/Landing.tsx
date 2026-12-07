@@ -22,33 +22,62 @@ const NAV = [
 const FEATURES = [
   {
     title: 'Grounded',
-    body: 'Every draft cites the documents it used.',
+    body: 'Product answers are drafted from the documents you upload, and every draft lists the files it used.',
   },
   {
     title: 'Reviewed',
-    body: 'You approve, edit or reject each reply.',
+    body: 'A human approves, edits or rejects each reply. No draft leaves the queue on its own.',
+  },
+  {
+    title: 'Private',
+    body: 'Each account gets its own workspace. Authentication, row-level security and per-user data keep inboxes apart.',
+  },
+  {
+    title: 'Multilingual',
+    body: 'Drafts are written in the customer’s language — French, English, Arabic or Moroccan Darija.',
   },
 ];
 
 const STEPS = [
   {
     n: '01',
-    title: 'Email arrives',
-    body: 'Connect Gmail and Mailroom reads new messages.',
+    title: 'Mail arrives',
+    body: 'Paste a customer message into the queue. It enters the same workflow as any synced email.',
   },
   {
     n: '02',
     title: 'A draft is written',
-    body: 'It searches your documents and writes a reply with sources.',
+    body: 'The agent categorizes the message, searches your knowledge base, and writes a reply with sources.',
   },
   {
     n: '03',
     title: 'You decide',
-    body: 'Approve, edit or reject.',
+    body: 'Approve, edit or reject. The decision is recorded, and a rejected draft can never be approved.',
   },
 ];
 
-const PRIVACY = ['Mailroom never sends email.'];
+const PRINCIPLES = [
+  {
+    n: '01',
+    title: 'Nothing is sent for you.',
+    body: 'The product has no auto-send. Approving a draft with Gmail connected creates a Gmail draft, not an outgoing message.',
+  },
+  {
+    n: '02',
+    title: 'No invented grounding.',
+    body: 'A product answer only cites documents that were actually retrieved. Without a source, the draft says so instead of pretending.',
+  },
+  {
+    n: '03',
+    title: 'Your workspace stays yours.',
+    body: 'Sign in with email or Google. Every email, draft and document is scoped to your account, enforced in the API and by row-level security.',
+  },
+  {
+    n: '04',
+    title: 'Plain text in, plain text out.',
+    body: 'The knowledge base is .txt and .md. Customer messages are pasted or forwarded. Nothing proprietary to learn or migrate away from.',
+  },
+];
 export default function Landing() {
   const [active, setActive] = useState('#top');
   const [scrolled, setScrolled] = useState(false);
@@ -169,12 +198,47 @@ export default function Landing() {
 
         <section className="lp-section" id="privacy">
           <div className="lp-wrap">
-            <h2 className="lp-section-title">Privacy</h2>
-            <ul className="lp-privacy">
-              {PRIVACY.map((line) => (
-                <li key={line}>{line}</li>
+            <h2 className="lp-section-title">Principles</h2>
+            <ul className="lp-principles">
+              {PRINCIPLES.map((item) => (
+                <li key={item.n}>
+                  <span className="lp-num">{item.n}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </div>
+                </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="lp-section" aria-label="Why it matters">
+          <div className="lp-wrap lp-quote-wrap">
+            <blockquote className="lp-quote">
+              “The agent does the reading and the first draft. You keep the judgement.”
+            </blockquote>
+            <p className="lp-quote-by">The idea behind Mailroom</p>
+          </div>
+        </section>
+
+        <section className="lp-section lp-cta">
+          <div className="lp-wrap lp-cta-inner">
+            <div>
+              <h2>Open the queue.</h2>
+              <p>
+                Paste one customer email and see the draft it produces. You choose what is worth
+                sending.
+              </p>
+            </div>
+            <div className="lp-cta-actions">
+              <a className="lp-btn lp-btn-solid lp-btn-lg" href="/app">
+                Open workspace
+              </a>
+              <a className="lp-btn lp-btn-card lp-btn-lg" href="#how">
+                Read the steps
+              </a>
+            </div>
           </div>
         </section>
       </main>
