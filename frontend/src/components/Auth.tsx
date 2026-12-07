@@ -7,9 +7,16 @@ import { GoogleGlyph } from './GoogleGlyph';
 
 function authMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
+  const code = (error as { code?: string } | null)?.code ?? '';
   if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
   if (/email not confirmed/i.test(message)) return 'Confirm your email first — check your inbox.';
   if (/already registered/i.test(message)) return 'That email already has an account. Log in instead.';
+  if (code === 'over_email_send_rate_limit' || /rate limit/i.test(message)) {
+    return 'Email sending is rate-limited right now. Use Continue with Google, or try again later.';
+  }
+  if (/error sending confirmation email|unexpected_failure/i.test(message)) {
+    return 'The confirmation email could not be sent. Use Continue with Google for now.';
+  }
   return message || "Couldn't sign in. Try again.";
 }
 
@@ -226,6 +233,12 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
               >
                 {busy ? 'Working…' : isSignin ? 'Log in' : 'Create account'}
               </button>
+
+              {!isSignin && (
+                <p className="mt-3 text-[12px] leading-relaxed text-[#5c5c5c]">
+                  Google sign-up needs no confirmation email. Email sign-up sends one.
+                </p>
+              )}
 
               <p className="mt-6 text-[14px] text-[#5c5c5c]">
                 {isSignin ? 'No account?' : 'Have an account?'}{' '}

@@ -38,15 +38,17 @@ const TERMINAL = new Set(['completed', 'failed', 'error', 'cancelled']);
 type Detail = { email: EmailItem; draft: Draft; rag: RagChunk[] };
 
 function syncLabel(syncing: boolean, offline: boolean, lastSyncedAt: Date | null): string {
-  if (syncing) return 'Syncing…';
+  if (syncing) return 'Processing…';
   if (offline) return 'Offline. Retrying…';
   if (!lastSyncedAt) return '';
   const minutes = Math.floor((Date.now() - lastSyncedAt.getTime()) / 60000);
-  if (minutes < 1) return 'Synced just now';
-  if (minutes < 60) return `Synced ${minutes} min ago`;
+  // This is when the queue was last loaded, not when an inbox was polled.
+  // "Synced" claimed a Gmail sync that did not happen.
+  if (minutes < 1) return 'Queue loaded just now';
+  if (minutes < 60) return `Queue loaded ${minutes} min ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `Synced ${hours} hr ago`;
-  return `Synced ${Math.floor(hours / 24)} d ago`;
+  if (hours < 24) return `Queue loaded ${hours} hr ago`;
+  return `Queue loaded ${Math.floor(hours / 24)} d ago`;
 }
 
 export function Review() {
@@ -395,7 +397,7 @@ export function Review() {
                 Add email
               </Button>
               <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
-                Sync now
+                Process queue
               </Button>
             </div>
           </div>
@@ -446,7 +448,7 @@ export function Review() {
           ) : visible.length === 0 ? (
             <EmptyState
               title="Nothing to review."
-              body="Sync your inbox, or paste an email to start."
+              body="Paste a customer email to start."
               action={
                 <Button
                   variant="secondary"
