@@ -136,6 +136,17 @@ cd backend && .venv/bin/python -m pytest tests/ -q
 # setup error instead of faking a draft
 ```
 
+## Auth email branding (free)
+
+Supabase’s built-in mailer always shows **“Supabase Auth”**, only delivers to
+addresses in your Supabase organisation, and allows 2 emails/hour. It cannot be
+renamed. To show your own name, add a free SMTP provider (Resend 3,000/month,
+Brevo 300/day, Mailjet 6,000/month) under Authentication → Emails → SMTP
+Settings: the **Sender name** and **Sender email** live there, not in this repo.
+A custom domain is required for any free provider to send to strangers; without
+one, test with your team addresses or turn confirmation off for a closed pilot.
+See `PRODUCTION_SETUP.md` for the table and the trade-offs.
+
 ## Honest limitations
 
 <p align="center">

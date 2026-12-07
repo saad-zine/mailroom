@@ -159,7 +159,10 @@ draft (4 calls, 3,408 tokens), approval, and two-user isolation (second user:
 `tenant_isolation` on all 11 tables.
 **Given up:** the built-in Supabase mailer is rate-limited on a fresh project
 (429 `over_email_send_rate_limit`), so a new user cannot confirm by email until
-a custom SMTP provider is configured. Until then an operator confirms users in
-the dashboard, or turns confirmation off for a pilot. Both are honest and
-visible; neither is assumed in the UI. The test users from the E2E must be
-deleted, and the secret key pasted during setup must be rotated.
+a custom SMTP provider is configured. It also always sends as “Supabase Auth”;
+the sender name/address are Supabase SMTP settings, not app code. A free custom
+domain is effectively required (Resend 3,000/month, Brevo 300/day, Mailjet
+6,000/month). Until then an operator confirms users in the dashboard, or turns
+confirmation off for a pilot. Both are honest and visible; neither is assumed in
+the UI. The test users from the E2E must be deleted, and the secret key pasted
+during setup must be rotated.

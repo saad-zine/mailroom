@@ -35,14 +35,27 @@ also enables Row Level Security and creates a `tenant_isolation` policy on all
 tenant tables using `auth.uid()::text = workspace_id`. Keep RLS enabled in the
 Supabase dashboard — direct anon access must never bypass the app's scoping.
 
-**Email confirmation.** Supabase requires new users to confirm their address by
-default (`mailer_autoconfirm = false`). The built-in sender is rate-limited on a
-fresh project (HTTP 429), so a real user may not receive the email. Choose one:
+**Auth email is branded through SMTP, not through the app.** The built-in
+Supabase mailer always sends as “Supabase Auth”, only delivers to addresses in
+your Supabase organisation, and allows 2 emails per hour. It cannot be renamed.
+To send “Your App <no-reply@yourdomain.com>”, add a custom SMTP provider; the
+sender name and address are settings in Supabase (Authentication → Emails →
+SMTP Settings), not in this codebase. Every provider below still uses Supabase’s
+templates, so edit the subject/body there too.
 
-- configure a custom SMTP provider (Authentication → Emails) for real signups;
-- confirm users by hand in Authentication → Users during a pilot;
-- turn **Confirm email** off only for a closed pilot, and turn it back on before
-  inviting strangers.
+| Option | Free allowance | Catch |
+|---|---|---|
+| **Resend** (recommended) | 3,000/month, 100/day, 3 domains | Needs a verified domain; no card documented |
+| Brevo | 300/day | Account approval; “Sent with Brevo” footer |
+| Mailjet | 6,000/month, 200/day | Mailjet logo on free emails |
+| Postmark | 100/month | Developer plan, no card |
+| Gmail SMTP | 500/day | Needs app password; sends from your Gmail address |
+
+A custom domain is effectively required: free providers only send from a domain
+you verify, and verification means adding DNS records at your registrar. Without
+a domain, use the Supabase built-in sender to test with your own team addresses,
+or turn **Confirm email** off for a closed pilot and accept that anyone can
+claim any address.
 
 The app never fakes a confirmed session. The signup response with no session is
 shown as “Check your email to confirm the account.”
