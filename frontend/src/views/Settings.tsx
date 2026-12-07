@@ -4,6 +4,11 @@ import { formatDateTime } from '../lib/utils';
 import { Button, ErrorState, PageHeader, SkeletonRows } from '../components/ui';
 
 export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> }) {
+  // Gmail API is a self-host/personal mode in the v1 roadmap, behind a flag.
+  // Public workspaces use paste/forward intake. Only show the OAuth control
+  // when the deployment actually has a Google client, so no one clicks a
+  // button that can only return 503.
+  const gmailAvailable = Boolean(import.meta.env.VITE_GMAIL_OAUTH);
   const [gmail, setGmail] = useState<GmailStatus | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
@@ -18,7 +23,19 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
   });
 
   const load = () => {
-    Promise.all([api.gmailStatus(), api.me()])
+    const requests: [Promise<GmailStatus>, Promise<Me>] = [
+      gmailAvailable
+        ? api.gmailStatus()
+        : Promise.resolve({
+            connected: false,
+            email: null,
+            last_sync_at: null,
+            watch_expires_at: null,
+            scopes: [],
+          }),
+      api.me(),
+    ];
+    Promise.all(requests)
       .then(([gmailStatus, profile]) => {
         setGmail(gmailStatus);
         setMe(profile);
@@ -80,37 +97,50 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
           <div className="mt-6 divide-y divide-border border-t border-border">
             <section className="py-6">
               <h2 className="text-[16px] font-medium text-ink">Email</h2>
-              <p className="mt-1 text-[14px] text-muted">
-                {gmail?.connected ? (gmail.email ?? 'Connected') : 'No account connected'}
-              </p>
-              {gmail?.connected && gmail.last_sync_at && (
-                <p className="mt-1 text-[12px] text-muted">
-                  Last synced {formatDateTime(gmail.last_sync_at)}
-                </p>
+              {gmailAvailable ? (
+                <>
+                  <p className="mt-1 text-[14px] text-muted">
+                    {gmail?.connected ? (gmail.email ?? 'Connected') : 'No account connected'}
+                  </p>
+                  {gmail?.connected && gmail.last_sync_at && (
+                    <p className="mt-1 text-[12px] text-muted">
+                      Last synced {formatDateTime(gmail.last_sync_at)}
+                    </p>
+                  )}
+                  {gmailNotice && <p className="mt-2 text-[14px] text-muted">{gmailNotice}</p>}
+                  {actionError && <p className="mt-2 text-[14px] text-ink">{actionError}</p>}
+                  <div className="mt-3">
+                    {gmail?.connected ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void disconnectGmail()}
+                        loading={busy}
+                      >
+                        Disconnect
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => void connectGmail()}
+                        loading={busy}
+                      >
+                        Connect Gmail
+                      </Button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-[14px] text-muted">
+                    Mail arrives by pasting a message on Review.
+                  </p>
+                  <p className="mt-1 text-[12px] text-muted">
+                    This deployment does not use the Gmail API.
+                  </p>
+                </>
               )}
-              {gmailNotice && <p className="mt-2 text-[14px] text-muted">{gmailNotice}</p>}
-              {actionError && <p className="mt-2 text-[14px] text-ink">{actionError}</p>}
-              <div className="mt-3">
-                {gmail?.connected ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void disconnectGmail()}
-                    loading={busy}
-                  >
-                    Disconnect
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => void connectGmail()}
-                    loading={busy}
-                  >
-                    Connect Gmail
-                  </Button>
-                )}
-              </div>
             </section>
 
             <section className="py-6">
