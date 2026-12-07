@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+﻿import { useEffect, useState, useSyncExternalStore } from 'react';
 import FloatingDock from './FloatingDock';
 import { isDemoSignedIn } from '../lib/demoAuth';
 import './landing.css';
@@ -16,7 +16,7 @@ const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches;
 const NAV = [
   { href: '#top', label: 'Overview' },
   { href: '#how', label: 'How it works' },
-  { href: '#privacy', label: 'Privacy' },
+  { href: '#principles', label: 'Principles' },
 ];
 
 const FEATURES = [
@@ -34,7 +34,7 @@ const FEATURES = [
   },
   {
     title: 'Multilingual',
-    body: 'Drafts are written in the customer’s language — French, English, Arabic or Moroccan Darija.',
+    body: 'Drafts are written in the customerâ€™s language â€” French, English, Arabic or Moroccan Darija.',
   },
 ];
 
@@ -196,7 +196,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="lp-section" id="privacy">
+        <section className="lp-section" id="principles">
           <div className="lp-wrap">
             <h2 className="lp-section-title">Principles</h2>
             <ul className="lp-principles">
@@ -216,7 +216,7 @@ export default function Landing() {
         <section className="lp-section" aria-label="Why it matters">
           <div className="lp-wrap lp-quote-wrap">
             <blockquote className="lp-quote">
-              “The agent does the reading and the first draft. You keep the judgement.”
+              â€œThe agent does the reading and the first draft. You keep the judgement.â€
             </blockquote>
             <p className="lp-quote-by">The idea behind Mailroom</p>
           </div>
@@ -245,10 +245,11 @@ export default function Landing() {
 
       <footer className="lp-footer">
         <div className="lp-footer-inner">
-          <span>© 2026 Mailroom</span>
-          <a href="#privacy">Privacy</a>
+          <span>Â© 2026 Mailroom</span>
+          <a href="/app">Open workspace</a>
         </div>
       </footer>
     </div>
   );
 }
+
