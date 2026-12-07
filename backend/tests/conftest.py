@@ -20,6 +20,14 @@ os.environ["MAILROOM_MODE"] = "mock"
 # hermetic even when a developer has a real key in .env.
 os.environ["GROQ_API_KEY"] = ""
 os.environ["GOOGLE_API_KEY"] = ""
+# A developer's backend/.env may point at the real Supabase project.
+# Empty values win over dotenv (which never overrides existing keys), so
+# the suite can never read or write hosted data.
+os.environ["DATABASE_URL"] = ""
+os.environ["SUPABASE_URL"] = ""
+os.environ["SUPABASE_ANON_KEY"] = ""
+os.environ["SUPABASE_JWT_SECRET"] = ""
+os.environ["MAILROOM_TOKEN_KEY"] = ""
 for f in ("test-mailroom.db", "test-mailroom.db-wal", "test-mailroom.db-shm",
           "test-checkpoints.db"):
     p = TMP / f

@@ -21,6 +21,13 @@ from app.config import settings
 from app.mock_engine import categorize
 
 
+def test_tests_never_touch_the_hosted_database(client):
+    # conftest blanks DATABASE_URL/SUPABASE_URL even when backend/.env has
+    # a real project; a green suite must not have touched hosted data.
+    assert settings.database_url == ""
+    assert settings.auth_enabled is False
+
+
 def test_health_returns_200_mode_mock(client):
     resp = client.get("/health")
     assert resp.status_code == 200
