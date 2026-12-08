@@ -11,8 +11,8 @@ export default defineConfig({
   server: {
     allowedHosts: ['sb-ihbo8pmlr5ko.vercel.run'],
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/health': 'http://localhost:8000',
+      '/api': process.env.MAILROOM_DEV_API ?? 'http://localhost:8000',
+      '/health': process.env.MAILROOM_DEV_API ?? 'http://localhost:8000',
     },
   },
 })
