@@ -155,7 +155,7 @@ export function KnowledgeBase() {
 
   return (
     <div className="min-h-full">
-      <div className="max-w-[720px] px-4 py-6 lg:px-6 lg:py-8">
+      <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8 lg:py-8">
         <PageHeader
           title="Knowledge"
           description="Documents Mailroom uses to answer. Every draft cites them."
@@ -174,7 +174,7 @@ export function KnowledgeBase() {
 
         {reindexing && <p className="mt-4 text-[12px] text-muted">Re-indexing…</p>}
 
-        <div className="mt-6 border-t border-border">
+        <div className="mt-6 border-t border-subtle">
           {loading ? (
             <SkeletonRows />
           ) : error && docs.length === 0 ? (
@@ -192,7 +192,7 @@ export function KnowledgeBase() {
           ) : (
             <ul>
               {uploadingName && (
-                <li className="flex h-11 items-center gap-3 border-b border-border/70">
+                <li className="flex h-12 items-center gap-3 border-b border-subtle">
                   <span className="min-w-0 flex-1 truncate text-[16px] leading-5 font-medium text-ink">
                     {uploadingName}
                   </span>
@@ -205,7 +205,7 @@ export function KnowledgeBase() {
               {docs.map((doc) => (
                 <li
                   key={doc.id}
-                  className="flex h-11 items-center gap-3 border-b border-border/70"
+                  className="flex h-12 items-center gap-3 border-b border-subtle"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] leading-5 font-medium text-ink">

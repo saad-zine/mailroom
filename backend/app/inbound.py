@@ -64,26 +64,45 @@ def workspace_for_address(address: str) -> str | None:
 
 
 def store(workspace: str, payload: InboundEmail) -> dict:
-    sender = (payload.sender or payload.from_ or "").strip()
     body = (payload.text or payload.body or "").strip()
+    return store_forward(
+        workspace,
+        sender=(payload.sender or payload.from_ or "").strip(),
+        subject=payload.subject.strip(),
+        body=body,
+        source="forward",
+    )
+
+
+def store_forward(workspace: str, sender: str, subject: str, body: str,
+                  source: str, provider_message_id: str = "",
+                  thread_id: str = "") -> dict | None:
+    """Store one incoming message and log it. Shared by forward + Gmail intake.
+
+    Returns None when the message does not carry enough to answer (no sender
+    or no body), so webhook callers can acknowledge without inventing data.
+    """
+    sender = sender.strip()
+    body = body.strip()
     if not sender or not body:
-        raise HTTPException(
-            status_code=422, detail="A forwarded email needs a sender and a body.")
-    subject = payload.subject.strip() or "(no subject)"
+        return None
+    subject = subject.strip() or "(no subject)"
+    thread = thread_id or f"{source}-{secrets.token_hex(6)}"
     with connect() as conn:
         row = conn.execute(
             """INSERT INTO emails(workspace_id, thread_id, sender, subject, snippet,
-                   body, category, status, received_at, source)
-               VALUES (?, ?, ?, ?, ?, ?, '', 'new', ?, 'forward') RETURNING id""",
-            (workspace, f"forward-{secrets.token_hex(6)}", sender, subject,
-             " ".join(body.split())[:140], body, utcnow_iso()),
+                   body, category, status, received_at, source, provider_message_id)
+               VALUES (?, ?, ?, ?, ?, ?, '', 'new', ?, ?, ?) RETURNING id""",
+            (workspace, thread, sender, subject,
+             " ".join(body.split())[:140], body, utcnow_iso(), source,
+             provider_message_id or None),
         ).fetchone()
         email_id = row[0]
         conn.execute(
             "INSERT INTO audit_logs(workspace_id, action, actor, detail, created_at) "
             "VALUES (?, ?, ?, ?, ?)",
-            (workspace, "email_forwarded", "email",
-             f"Forwarded email #{email_id}: {subject}", utcnow_iso()),
+            (workspace, f"email_{source}", "email",
+             f"Incoming email #{email_id}: {subject}", utcnow_iso()),
         )
     return {"id": email_id, "workspace_id": workspace}
 
@@ -104,6 +123,9 @@ async def inbound_email(
     if not workspace:
         raise HTTPException(status_code=404, detail="Unknown forwarding address")
     stored = store(workspace, payload)
+    if not stored:
+        raise HTTPException(
+            status_code=422, detail="A forwarded email needs a sender and a body.")
     # Process immediately when the provider waits for a response; a run is
     # bounded and synchronous, so this stays inside a serverless invocation.
     try:

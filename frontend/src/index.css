@@ -47,6 +47,19 @@
   --color-border: #232323;
   --color-border-strong: #333333;
 
+  /* Supabase-style panel layering: one raised surface above the canvas,
+     separated by 1px rules rather than cards/shadows. */
+  --color-surface: #0f0f0f;
+  --color-raised: #141414;
+  --color-hover: rgba(255, 255, 255, 0.045);
+  --color-subtle: #1e1e1e;
+
+  /* Secondary accent: clean azure. Used for selection, focus, links and
+     the one primary action — never as a decorative fill. */
+  --color-azure: #3ba7ff;
+  --color-azure-soft: rgba(59, 167, 255, 0.12);
+  --color-azure-line: rgba(59, 167, 255, 0.35);
+
   --color-ok: #3ecf8e;
   --color-warn: #e0a63a;
   --color-bad: #e5534b;
@@ -74,6 +87,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* The app is a tool, not a page: it fills the viewport and only inner panes
+   scroll. The landing page keeps its own scroll behaviour. */
 
 /* The landing page owns the near-black field. */
 html:has(.lp),

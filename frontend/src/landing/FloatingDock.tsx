@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
+import { Logo } from '../components/Logo';
 
 const DRAG_THRESHOLD = 6;
 const EDGE_MARGIN = 8;
@@ -152,7 +153,7 @@ export default function FloatingDock({
           draggable={false}
           onClick={() => onNavigate('#top')}
         >
-          <img src="/mailroom-logo.svg" alt="Mailroom" />
+          <Logo className="h-[22px] w-auto text-white" />
         </a>
 
         <nav

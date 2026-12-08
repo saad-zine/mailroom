@@ -104,6 +104,16 @@ export interface Health {
   missing_keys?: string[];
   setup_hint?: string | null;
   auth?: boolean;
+  composio?: boolean;
+}
+
+export interface ComposioStatus {
+  available: boolean;
+  connected: boolean;
+  email: string | null;
+  status?: string | null;
+  watching?: boolean;
+  trigger_error?: string | null;
 }
 
 export interface Stats {
@@ -130,6 +140,7 @@ export interface SettingsInfo {
   auth?: boolean;
   inbound_enabled?: boolean;
   inbound_address?: string | null;
+  composio?: boolean;
 }
 
 export class ApiError extends Error {
@@ -184,6 +195,13 @@ export const api = {
   gmailStatus: () => req<GmailStatus>('/api/gmail/status'),
   gmailConnect: () => req<{ url: string }>('/api/gmail/connect'),
   gmailDisconnect: () => req<{ disconnected: boolean }>('/api/gmail/disconnect', { method: 'POST' }),
+
+  composioStatus: () => req<ComposioStatus>('/api/composio/status'),
+  composioConnect: () =>
+    req<{ url: string; connected_account_id: string }>('/api/composio/connect'),
+  composioVerify: () => req<ComposioStatus>('/api/composio/verify', { method: 'POST' }),
+  composioDisconnect: () =>
+    req<{ disconnected: boolean }>('/api/composio/disconnect', { method: 'POST' }),
   stats: () => req<Stats>('/api/stats'),
   settings: () => req<SettingsInfo>('/api/settings'),
 

@@ -26,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from . import gmail_cloud, gmail_webhook, inbound, kb, mock_engine
+from . import composio_client, composio_webhook
 from .auth import current_workspace, require_cron_secret
 from .config import VERSION, settings
 from .db import connect, from_json, to_json, utcnow_iso, init_db
@@ -48,6 +49,7 @@ app = FastAPI(title="Mailroom — AI email copilot for customer support",
 # lifespan (e.g. TestClient used without a context manager).
 init_db()
 app.include_router(inbound.router)
+app.include_router(composio_webhook.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -150,6 +152,76 @@ def gmail_connect(workspace: str = Depends(current_workspace)):
     return {"url": gmail_cloud.authorize_url(workspace)}
 
 
+# ---------------------------------------------------------------- Composio Gmail
+@app.get("/api/composio/status")
+def composio_status(workspace: str = Depends(current_workspace)):
+    """Whether this workspace has a live Gmail connection, and as whom."""
+    if not settings.composio_enabled:
+        return {"available": False, "connected": False, "email": None,
+                "watching": False}
+    row = composio_client.connection(workspace)
+    if not row:
+        return {"available": True, "connected": False, "email": None,
+                "watching": False}
+    refreshed = composio_client.refresh_status(workspace)
+    return {"available": True, "connected": refreshed["connected"],
+            "email": refreshed["email"], "status": refreshed["status"],
+            "watching": bool(row.get("trigger_id")) and refreshed["connected"],
+            "trigger_error": row.get("trigger_error")}
+
+
+@app.get("/api/composio/connect")
+def composio_connect(workspace: str = Depends(current_workspace)):
+    """Start Gmail consent. The returned URL is opened by the browser."""
+    if not settings.composio_enabled:
+        raise HTTPException(
+            status_code=503,
+            detail="Gmail is not configured on this deployment.")
+    base = settings.app_url.rstrip("/") if settings.app_url else ""
+    callback = f"{base}/app?view=settings"
+    try:
+        payload = composio_client.connect_link(workspace, callback)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {"url": payload.get("redirect_url"),
+            "connected_account_id": payload.get("connected_account_id")}
+
+
+@app.post("/api/composio/verify")
+def composio_verify(workspace: str = Depends(current_workspace)):
+    """Called by Settings after the callback: confirm the account is live.
+
+    The callback's query string is not proof of ownership, so the account id
+    stored when the link was created is re-read from Composio instead.
+    """
+    if not settings.composio_enabled:
+        raise HTTPException(status_code=503,
+                            detail="Gmail is not configured on this deployment.")
+    try:
+        refreshed = composio_client.refresh_status(workspace)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    if refreshed["connected"]:
+        try:
+            composio_client.start_trigger(workspace)
+        except Exception as exc:
+            # Drafting and replying still work without intake; report it
+            # instead of pretending the inbox is watched.
+            print(f"[composio] trigger setup failed for {workspace}: {exc}")
+            composio_client.set_trigger(workspace, None, str(exc))
+    return refreshed
+
+
+@app.post("/api/composio/disconnect")
+def composio_disconnect(workspace: str = Depends(current_workspace)):
+    if not settings.composio_enabled:
+        raise HTTPException(status_code=503,
+                            detail="Gmail is not configured on this deployment.")
+    composio_client.stop_trigger(workspace)
+    composio_client.disconnect(workspace)
+    return {"disconnected": True}
+
+
 @app.get("/api/gmail/callback")
 def gmail_callback(code: str | None = None, state: str | None = None,
                    error: str | None = None):
@@ -219,6 +291,7 @@ def health():
         "missing_keys": settings.missing_keys,
         "setup_hint": settings.setup_hint,
         "auth": settings.auth_enabled,
+        "composio": settings.composio_enabled,
     }
 
 
@@ -238,6 +311,7 @@ def get_settings(workspace: str = Depends(current_workspace)):
         "inbound_enabled": settings.inbound_enabled,
         "inbound_address": (inbound.address_for(workspace)
                             if settings.inbound_enabled else None),
+        "composio": settings.composio_enabled,
         "version": VERSION,
     }
 
@@ -522,8 +596,23 @@ def approve_draft(draft_id: int, payload: DraftApprove | None = None,
     note = (payload.note if payload else None) or ""
     decided_by = (payload.decided_by if payload else None) or "human"
     gmail_draft_id = None
+    is_composio = settings.composio_enabled and composio_client.connection(workspace)
     is_hosted = settings.auth_enabled and gmail_cloud.connection(workspace)
-    if settings.mode == "live" and is_hosted:
+    if settings.mode == "live" and is_composio:
+        with connect() as conn:
+            email_row = conn.execute(
+                "SELECT * FROM emails WHERE id = ? AND workspace_id=?",
+                (draft["email_id"], workspace),
+            ).fetchone()
+        try:
+            gmail_draft_id = composio_client.create_draft(
+                workspace, dict(email_row) if email_row else {}, draft["body"])
+        except Exception as exc:
+            print(f"[composio] draft failed for {workspace}: {exc}")
+            gmail_draft_id = None
+        note = (note + f" [gmail draft: {gmail_draft_id}]") \
+            if gmail_draft_id else (note + " [gmail draft creation failed]")
+    elif settings.mode == "live" and is_hosted:
         with connect() as conn:
             email_row = conn.execute(
                 "SELECT * FROM emails WHERE id = ? AND workspace_id=?",
@@ -533,7 +622,9 @@ def approve_draft(draft_id: int, payload: DraftApprove | None = None,
             workspace, dict(email_row) if email_row else {}, draft["body"])
         note = (note + f" [gmail draft: {gmail_draft_id}]") \
             if gmail_draft_id else (note + " [gmail draft creation failed]")
-    elif settings.mode == "live" and gmail_connected():
+    elif settings.mode == "live" and not settings.auth_enabled and gmail_connected():
+        # Self-host / personal mode only: a credentials.json on the server is
+        # one person's mailbox, never a hosted workspace's.
         with connect() as conn:
             email_row = conn.execute(
                 "SELECT * FROM emails WHERE id = ? AND workspace_id=?",

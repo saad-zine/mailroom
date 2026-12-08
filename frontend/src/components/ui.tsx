@@ -9,11 +9,11 @@ type ButtonSize = 'sm' | 'md';
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    'border border-white/10 bg-white text-[#0a0a0a] hover:bg-white/90 focus-visible:ring-white/30',
+    'border border-azure bg-azure text-[#06121f] hover:bg-[#5cb6ff] focus-visible:ring-azure/50',
   secondary:
-    'border border-border bg-transparent text-ink hover:bg-white/[0.04] focus-visible:ring-white/25',
+    'border border-subtle bg-transparent text-ink hover:border-border-strong hover:bg-hover focus-visible:ring-azure/40',
   ghost:
-    'border border-transparent bg-transparent text-muted hover:bg-white/[0.04] hover:text-ink focus-visible:ring-white/25',
+    'border border-transparent bg-transparent text-muted hover:bg-hover hover:text-ink focus-visible:ring-azure/40',
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -39,7 +39,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex cursor-pointer items-center justify-center rounded-[10px] font-medium whitespace-nowrap',
+        'inline-flex cursor-pointer items-center justify-center rounded-md font-medium whitespace-nowrap',
         'transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas focus-visible:outline-none',
         'disabled:pointer-events-none disabled:opacity-40',
         buttonVariants[variant],
@@ -87,7 +87,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
       <div className="min-w-0">
         <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
           {title}
@@ -98,6 +98,37 @@ export function PageHeader({
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
+  );
+}
+
+/* ---------- Panel: a ruled section, not a card ---------- */
+
+export function Panel({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="border-b border-subtle py-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[16px] leading-tight font-medium text-ink">{title}</h2>
+          {description && (
+            <p className="mt-1 max-w-[56ch] text-[14px] leading-relaxed text-muted">
+              {description}
+            </p>
+          )}
+        </div>
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      </div>
+      {children && <div className="mt-3">{children}</div>}
+    </section>
   );
 }
 
@@ -202,7 +233,7 @@ export function Menu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
       >
         <MoreHorizontal size={16} strokeWidth={1.5} />
       </button>
@@ -210,7 +241,7 @@ export function Menu({
         <div
           role="menu"
           className={cn(
-            'animate-pop absolute top-full z-20 mt-1 min-w-[168px] rounded-xl border border-border bg-[#141414] p-1 shadow-pop',
+            'animate-pop absolute top-full z-20 mt-1 min-w-[168px] rounded-lg border border-subtle bg-raised p-1 shadow-pop',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -224,7 +255,7 @@ export function Menu({
                 item.onSelect();
               }}
               className={cn(
-                'flex min-h-8 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[14px] text-body transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none',
+                'flex min-h-8 w-full cursor-pointer items-center rounded-md px-2.5 text-left text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none',
               )}
             >
               {item.label}
@@ -262,24 +293,24 @@ export function Modal({
       role="presentation"
     >
       <div
-        className="animate-pop w-full max-w-md rounded-xl border border-border bg-[#121212] shadow-pop"
+        className="animate-pop w-full max-w-md rounded-xl border border-subtle bg-raised shadow-pop"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-subtle px-5 py-3.5">
           <h2 className="text-[16px] font-medium text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
           >
             <X size={16} strokeWidth={1.5} />
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-5">{children}</div>
       </div>
     </div>
   );
@@ -292,7 +323,7 @@ export function Toast({ message }: { message: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="animate-pop pointer-events-none fixed right-6 bottom-6 z-50 rounded-lg border border-border bg-[#141414] px-4 py-2 text-[14px] text-ink shadow-pop"
+      className="animate-pop pointer-events-none fixed right-6 bottom-6 z-50 rounded-md border border-subtle bg-raised px-3.5 py-2 text-[14px] text-ink shadow-pop"
     >
       {message}
     </div>

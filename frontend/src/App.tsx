@@ -80,7 +80,7 @@ export default function App() {
             {view === 'review' ? (
               <Review />
             ) : (
-              <div className="h-full overflow-y-auto">
+              <div className="h-full overflow-y-auto bg-canvas">
                 {view === 'knowledge' && <KnowledgeBase />}
                 {view === 'activity' && <Activity onOpenReview={() => setView('review')} />}
                 {view === 'settings' && <Settings onSignOut={signOut} />}

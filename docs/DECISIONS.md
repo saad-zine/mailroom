@@ -166,3 +166,45 @@ domain is effectively required (Resend 3,000/month, Brevo 300/day, Mailjet
 confirmation off for a pilot. Both are honest and visible; neither is assumed in
 the UI. The test users from the E2E must be deleted, and the secret key pasted
 during setup must be rotated.
+
+### 2026-12-08 — Gmail via Composio managed OAuth; Supabase-style interface
+**Decision:** hosted Gmail uses Composio's managed OAuth app instead of our own
+Google client. `backend/app/composio_client.py` issues a Connect Link
+(`GET /api/composio/connect`), re-reads the account from Composio rather than
+trusting the callback query string (`POST /api/composio/verify`), starts a
+`GMAIL_NEW_GMAIL_MESSAGE` trigger, and creates the reply with
+`GMAIL_CREATE_EMAIL_DRAFT` on approval. New mail arrives at
+`POST /api/webhooks/composio`, verified by HMAC-SHA256 over
+`{webhook-id}.{webhook-timestamp}.{rawBody}` with a 300 s replay window, deduped
+on `provider_message_id`, stored with `source='gmail'`, and run through the same
+workflow as paste and forward. We persist only the workspace-to-connected-account
+mapping, so this server never holds a Google refresh token and never needs Google
+verification or CASA.
+**Why:** verified 2026-12-08 against the live API. A managed Gmail auth config was
+created and is enabled; a real Connect Link was issued and the attempt persisted
+as `INITIATED`; the account was re-read from Composio; the workspace mapping
+resolved back correctly. The Gmail toolkit advertises OAUTH2, managed auth and 2
+triggers, and `GMAIL_NEW_GMAIL_MESSAGE` delivers by webhook on managed auth, so
+there is no Pub/Sub to configure. Free Hobby plan: 100k tool calls per month, of
+which 20k may use managed OAuth (`https://composio.dev/pricing/platform`). The
+granted scope is `https://mail.google.com/` plus profile and contacts, fixed by
+Composio, not chosen by us.
+**Given up:** the consent screen says "Composio", not this product, until we
+register our own OAuth app and pass verification; Google API quota is shared with
+other Composio customers; and message content passes through Composio, so any
+privacy copy must say the grant is held there rather than only on our server. The
+Composio key is in `backend/.env` (gitignored). Supabase Auth and RLS are
+untouched: they still sign users in and isolate workspaces.
+
+### 2026-12-08 — Interface follows the Supabase dashboard; azure accent
+**Decision:** the app shell is modelled on the Supabase dashboard: a single left
+rail with 16 px labelled icons, uppercase micro-labels above values, 1 px rules,
+ruled panels instead of cards, and a centred 760 px content column. Azure
+(`#3ba7ff`) is the only accent, beside white, black and grey. The mark is an
+envelope-derived "M" (`components/Logo.tsx`) drawn here, not Supabase's logo.
+**Why:** the previous layout left the detail pane surrounded by dead space; the
+dashboard pattern is denser and is the surface customers already know. Only
+patterns for screens we actually ship (Review, Knowledge, Activity, Settings)
+were copied — no service tiles or promotional blocks.
+**Given up:** the landing page keeps its own type and spacing, so the marketing
+surface and the tool now share tokens but not layout.

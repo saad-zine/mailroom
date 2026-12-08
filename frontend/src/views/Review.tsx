@@ -11,6 +11,7 @@ import { formatDateTime, formatRelativeTime, senderName } from '../lib/utils';
 import { recordRun } from '../lib/activity';
 import { Button, EmptyState, ErrorState, Modal, SkeletonRows, StatusDot, Toast, type StatusTone } from '../components/ui';
 import { cn } from '../lib/utils';
+import { Plus, RefreshCw } from 'lucide-react';
 
 const CATEGORY_LABELS: Record<Category, string> = {
   product_enquiry: 'Product question',
@@ -370,36 +371,42 @@ export function Review() {
     <div className="flex h-full min-h-0">
       <section
         className={cn(
-          'w-full flex-col border-r border-border lg:flex lg:w-[360px] lg:shrink-0',
+          'w-full shrink-0 flex-col border-r border-subtle bg-surface lg:flex lg:w-[380px]',
           mobileOpen ? 'hidden lg:flex' : 'flex',
         )}
         aria-label="Review list"
       >
-        <div className="shrink-0 border-b border-border px-4 py-3">
+        <div className="shrink-0 border-b border-subtle px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
-                Review
+              <p className="text-[12px] font-medium tracking-wide text-faint uppercase">
+                Review queue
+              </p>
+              <h1 className="mt-0.5 text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+                {pendingCount === 0 ? 'All caught up' : `${pendingCount} to review`}
               </h1>
               <p className="mt-1 truncate text-[12px] text-muted">
                 {syncLabel(syncing, offline, lastSyncedAt)}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setAddError(null);
-                  setAddOpen(true);
-                }}
-              >
-                Add email
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
-                Process queue
-              </Button>
-            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setAddError(null);
+                setAddOpen(true);
+              }}
+            >
+              <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+              Add email
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
+              <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
+              Process queue
+            </Button>
           </div>
 
           <div className="mt-3 flex items-center gap-1">
@@ -408,8 +415,10 @@ export function Review() {
               onClick={() => changeTab('review')}
               aria-pressed={tab === 'review'}
               className={cn(
-                'h-8 cursor-pointer rounded-md px-2 text-[12px] transition-colors focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none',
-                tab === 'review' ? 'bg-white/[0.07] text-ink' : 'text-muted hover:text-ink',
+                'h-8 cursor-pointer rounded-md px-2 text-[12px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none',
+                tab === 'review'
+                  ? 'bg-azure-soft font-medium text-azure'
+                  : 'text-muted hover:bg-hover hover:text-ink',
               )}
             >
               Needs review ({pendingCount})
@@ -419,8 +428,10 @@ export function Review() {
               onClick={() => changeTab('done')}
               aria-pressed={tab === 'done'}
               className={cn(
-                'h-8 cursor-pointer rounded-md px-2 text-[12px] transition-colors focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none',
-                tab === 'done' ? 'bg-white/[0.07] text-ink' : 'text-muted hover:text-ink',
+                'h-8 cursor-pointer rounded-md px-2 text-[12px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none',
+                tab === 'done'
+                  ? 'bg-azure-soft font-medium text-azure'
+                  : 'text-muted hover:bg-hover hover:text-ink',
               )}
             >
               Done
@@ -429,7 +440,7 @@ export function Review() {
               value={category}
               onChange={(event) => changeCategory(event.target.value as Category | 'all')}
               aria-label="Category"
-              className="ml-auto h-8 max-w-[132px] cursor-pointer rounded-lg border border-border bg-transparent px-2 text-[12px] text-muted focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+              className="ml-auto h-8 max-w-[132px] cursor-pointer rounded-md border border-subtle bg-transparent px-2 text-[12px] text-muted transition-colors duration-150 hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
             >
               <option value="all">All categories</option>
               <option value="product_enquiry">Product question</option>
@@ -472,8 +483,10 @@ export function Review() {
                       type="button"
                       onClick={() => openDraft(draft.id)}
                       className={cn(
-                        'flex h-11 w-full cursor-pointer items-center gap-3 border-b border-border/70 px-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-inset focus-visible:outline-none',
-                        active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.04]',
+                        'flex h-12 w-full cursor-pointer items-center gap-3 border-b border-subtle px-4 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:ring-inset focus-visible:outline-none',
+                        active
+                          ? 'bg-azure-soft shadow-[inset_2px_0_0_var(--color-azure)]'
+                          : 'hover:bg-hover',
                       )}
                     >
                       <StatusDot tone={STATUS_TONES[draft.status]} />
@@ -503,7 +516,7 @@ export function Review() {
           )}
         </div>
 
-        <p className="hidden shrink-0 border-t border-border px-4 py-2 text-[12px] text-muted lg:block">
+        <p className="hidden shrink-0 border-t border-subtle px-4 py-2 text-[12px] text-faint lg:block">
           J / K move · A approve · R reject · E edit
         </p>
       </section>
@@ -525,16 +538,26 @@ export function Review() {
           <EmptyState title="Select a draft." body="Choose an email from the list." />
         ) : (
           <div className="h-full overflow-y-auto">
-            <div className="mx-auto max-w-[720px] px-4 py-6 lg:px-6">
+            <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8">
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="mb-4 inline-flex min-h-8 cursor-pointer items-center text-[14px] text-muted transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none lg:hidden"
+                className="mb-4 inline-flex min-h-8 cursor-pointer items-center text-[14px] text-muted transition-colors duration-150 hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none lg:hidden"
               >
                 Back
               </button>
 
-              <h2 className="text-[20px] leading-snug font-semibold tracking-[-0.02em] text-ink">
+              <div className="flex flex-wrap items-center gap-2 text-[12px] text-faint">
+                <span className="rounded border border-subtle px-1.5 py-0.5 text-muted">
+                  {CATEGORY_LABELS[detail.draft.category]}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <StatusDot tone={STATUS_TONES[detail.draft.status]} />
+                  {STATUS_LABELS[detail.draft.status]}
+                </span>
+              </div>
+
+              <h2 className="mt-2 text-[20px] leading-snug font-semibold tracking-[-0.02em] text-ink">
                 {detail.draft.subject}
               </h2>
               <p className="mt-1 text-[12px] leading-5 break-words text-muted">
@@ -543,13 +566,18 @@ export function Review() {
                 {formatDateTime(detail.email.received_at)}
               </p>
 
-              <p className="mt-6 text-[14px] leading-7 whitespace-pre-wrap break-words text-body">
-                {detail.email.body || detail.email.snippet}
-              </p>
+              <div className="mt-5 rounded-lg border border-subtle bg-surface p-4">
+                <p className="text-[12px] font-medium tracking-wide text-faint uppercase">
+                  Message
+                </p>
+                <p className="mt-2 text-[14px] leading-7 whitespace-pre-wrap break-words text-body">
+                  {detail.email.body || detail.email.snippet}
+                </p>
+              </div>
 
-              <div className="mt-6 border-t border-border pt-6">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[14px] font-medium text-ink">Draft</h3>
+              <div className="mt-6">
+                <div className="flex items-center justify-between gap-3 border-b border-subtle pb-2">
+                  <h3 className="text-[16px] font-medium text-ink">Draft reply</h3>
                   {bodyDirty && <span className="text-[12px] text-muted">Edited</span>}
                 </div>
                 <textarea
@@ -569,7 +597,7 @@ export function Review() {
                   }}
                   rows={10}
                   aria-label="Draft reply"
-                  className="mt-2 min-h-[220px] w-full resize-y rounded-lg border border-border bg-transparent px-3 py-3 text-[14px] leading-relaxed text-body transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none read-only:cursor-default read-only:text-muted"
+                  className="mt-3 min-h-[220px] w-full resize-y rounded-lg border border-subtle bg-surface px-3 py-3 text-[14px] leading-relaxed text-body transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none read-only:cursor-default read-only:text-muted"
                   placeholder="Write the reply…"
                 />
 
@@ -582,7 +610,9 @@ export function Review() {
                 )}
 
                 <div className="mt-6">
-                  <h3 className="text-[14px] font-medium text-ink">Sources</h3>
+                  <h3 className="text-[12px] font-medium tracking-wide text-faint uppercase">
+                    Sources
+                  </h3>
                   {detail.rag.length === 0 ? (
                     <p className="mt-1 text-[14px] text-muted">No sources.</p>
                   ) : (
@@ -595,7 +625,7 @@ export function Review() {
                               setExpandedSource(expandedSource === index ? null : index)
                             }
                             aria-expanded={expandedSource === index}
-                            className="inline-flex h-8 max-w-full cursor-pointer items-center truncate rounded-md border border-border px-3 text-[12px] text-muted transition-colors hover:border-border-strong hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+                            className="inline-flex h-8 max-w-full cursor-pointer items-center truncate rounded-md border border-subtle px-3 text-[12px] text-muted transition-colors duration-150 hover:border-azure/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
                           >
                             {chunk.source}
                           </button>
@@ -632,7 +662,7 @@ export function Review() {
                             onChange={(event) => setRejectReason(event.target.value)}
                             placeholder="Reason (optional)"
                             aria-label="Reason (optional)"
-                            className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-transparent px-3 text-[14px] text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+                            className="h-9 min-w-0 flex-1 rounded-md border border-subtle bg-surface px-3 text-[14px] text-ink transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
                           />
                           <Button
                             variant="secondary"
@@ -680,7 +710,7 @@ export function Review() {
                 value={addSender}
                 onChange={(event) => setAddSender(event.target.value)}
                 placeholder="customer@example.com"
-                className="mt-1 h-9 w-full rounded-lg border border-border bg-transparent px-3 text-[14px] text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-subtle bg-surface px-3 text-[14px] text-ink transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
               />
             </label>
 
@@ -690,7 +720,7 @@ export function Review() {
                 value={addSubject}
                 onChange={(event) => setAddSubject(event.target.value)}
                 placeholder="Delivery times"
-                className="mt-1 h-9 w-full rounded-lg border border-border bg-transparent px-3 text-[14px] text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-subtle bg-surface px-3 text-[14px] text-ink transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
               />
             </label>
 
@@ -701,7 +731,7 @@ export function Review() {
                 onChange={(event) => setAddBody(event.target.value)}
                 rows={6}
                 placeholder="Paste the message here."
-                className="mt-1 w-full resize-y rounded-lg border border-border bg-transparent px-3 py-2 text-[14px] leading-relaxed text-ink transition-colors placeholder:text-muted hover:border-border-strong focus:border-white/40 focus:ring-2 focus:ring-white/10 focus:outline-none"
+                className="mt-1 w-full resize-y rounded-md border border-subtle bg-surface px-3 py-2 text-[14px] leading-relaxed text-ink transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
               />
             </label>
 

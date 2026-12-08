@@ -108,6 +108,16 @@ CREATE TABLE IF NOT EXISTS inbound_addresses(
     token TEXT NOT NULL UNIQUE,
     created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS composio_connections(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    workspace_id TEXT NOT NULL UNIQUE,
+    connected_account_id TEXT NOT NULL UNIQUE,
+    email_address TEXT DEFAULT '',
+    status TEXT DEFAULT 'INITIATED',
+    trigger_id TEXT,
+    trigger_error TEXT,
+    created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS processed_messages(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     workspace_id TEXT NOT NULL,
@@ -350,6 +360,7 @@ TENANT_COLUMNS = {
     "runs": [("workspace_id", "TEXT DEFAULT 'local'")],
     "run_steps": [("workspace_id", "TEXT DEFAULT 'local'")],
     "inbound_addresses": [],
+    "composio_connections": [],
 }
 
 

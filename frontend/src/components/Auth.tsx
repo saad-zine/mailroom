@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { signInDemo } from '../lib/demoAuth';
 import { authEnabled, storeToken, supabase } from '../lib/supabase';
 import { GoogleGlyph } from './GoogleGlyph';
+import { Logo } from './Logo';
 
 function authMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -111,7 +112,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
           aria-label="Mailroom home"
           className="inline-flex w-fit items-center rounded-lg focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
         >
-          <img src="/mailroom-logo-black.svg" alt="Mailroom" className="h-6 w-auto" />
+          <Logo className="h-6 w-auto text-[#0a0a0a]" />
         </a>
 
         <div className="flex flex-1 items-center py-10">

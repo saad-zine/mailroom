@@ -147,6 +147,15 @@ class Settings:
         self.inbound_domain = os.environ.get("INBOUND_DOMAIN", "").strip()
         self.inbound_secret = os.environ.get("INBOUND_SECRET", "").strip()
 
+        # Composio: managed Gmail OAuth + new-message triggers. This replaces
+        # our own Google OAuth client for hosted users, because restricted
+        # Gmail scopes would otherwise need Google verification + CASA.
+        self.composio_api_key = os.environ.get("COMPOSIO_API_KEY", "").strip()
+        self.composio_webhook_secret = os.environ.get(
+            "COMPOSIO_WEBHOOK_SECRET", "").strip()
+        self.composio_gmail_auth_config_id = os.environ.get(
+            "COMPOSIO_GMAIL_AUTH_CONFIG_ID", "").strip()
+
     @property
     def gmail_oauth_configured(self) -> bool:
         return bool(
@@ -201,6 +210,11 @@ class Settings:
     @property
     def inbound_enabled(self) -> bool:
         return bool(self.inbound_domain and self.inbound_secret)
+
+    @property
+    def composio_enabled(self) -> bool:
+        """True when Composio can connect Gmail for hosted users."""
+        return bool(self.composio_api_key)
 
     @property
     def demo_mode(self) -> bool:

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { LogOut, Settings as SettingsIcon, ChevronDown } from 'lucide-react';
 import type { View } from '../App';
-import { isDemoSignedIn } from '../lib/demoAuth';
 import { api } from '../lib/api';
+import { Logo } from './Logo';
 
 export function TopBar({
   email,
@@ -39,23 +40,25 @@ export function TopBar({
     };
   }, [open]);
 
+  const initial = (email ?? 'A').slice(0, 1).toUpperCase();
+
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-canvas px-4 lg:px-6">
-      <div className="flex min-h-8 shrink-0 items-center gap-2">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-4 lg:px-6">
+      <div className="flex min-h-8 shrink-0 items-center gap-2.5">
         <a
           href="/app"
           onClick={(event) => {
             event.preventDefault();
             onNavigate('review');
           }}
-          aria-label="Mailroom Review"
-          className="flex min-h-8 shrink-0 items-center rounded-lg px-1 focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+          aria-label="Mailroom — go to Review"
+          className="flex min-h-8 shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
         >
-          <img src="/mailroom-logo.svg" alt="Mailroom" className="h-[18px] w-auto" />
+          <Logo className="h-[22px] w-auto" />
         </a>
         {demo && (
           <span
-            className="rounded border border-border px-1.5 py-0.5 text-[12px] leading-4 text-muted"
+            className="rounded border border-subtle px-1.5 py-0.5 text-[12px] leading-4 text-muted"
             title="Demo data — mock mode"
           >
             Demo
@@ -68,18 +71,26 @@ export function TopBar({
           type="button"
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-label="Account menu"
           onClick={() => setOpen((value) => !value)}
-          className="flex h-8 max-w-[220px] cursor-pointer items-center rounded-lg px-2 text-[14px] text-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+          className="flex h-8 cursor-pointer items-center gap-2 rounded-md pr-1 pl-1 text-[14px] text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
         >
-          <span className="truncate">{email ?? 'Account'}</span>
+          <span
+            aria-hidden="true"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-subtle bg-azure-soft text-[12px] font-medium text-azure"
+          >
+            {initial}
+          </span>
+          <span className="hidden max-w-[180px] truncate sm:inline">{email ?? 'Account'}</span>
+          <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
         </button>
         {open && (
           <div
             role="menu"
-            className="animate-pop absolute top-full right-0 z-30 mt-1 min-w-[200px] rounded-xl border border-border bg-[#141414] p-1 shadow-pop"
+            className="animate-pop absolute top-full right-0 z-30 mt-1.5 min-w-[220px] rounded-lg border border-subtle bg-raised p-1 shadow-pop"
           >
-            <p className="truncate px-3 py-2 text-[12px] text-muted">
-              {email ?? (isDemoSignedIn() ? 'Demo' : 'Signed in')}
+            <p className="truncate border-b border-subtle px-2.5 pt-1 pb-2 text-[12px] text-muted">
+              {email ?? 'Signed in'}
             </p>
             <button
               type="button"
@@ -88,8 +99,9 @@ export function TopBar({
                 setOpen(false);
                 onNavigate('settings');
               }}
-              className="flex min-h-8 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[14px] text-body transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+              className="mt-1 flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
             >
+              <SettingsIcon size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
               Settings
             </button>
             <button
@@ -99,8 +111,9 @@ export function TopBar({
                 setOpen(false);
                 onSignOut();
               }}
-              className="flex min-h-8 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[14px] text-body transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:outline-none"
+              className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
             >
+              <LogOut size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
               Log out
             </button>
           </div>

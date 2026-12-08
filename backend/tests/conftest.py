@@ -28,6 +28,10 @@ os.environ["SUPABASE_URL"] = ""
 os.environ["SUPABASE_ANON_KEY"] = ""
 os.environ["SUPABASE_JWT_SECRET"] = ""
 os.environ["MAILROOM_TOKEN_KEY"] = ""
+# Composio must never be called by the suite either.
+os.environ["COMPOSIO_API_KEY"] = ""
+os.environ["COMPOSIO_WEBHOOK_SECRET"] = ""
+os.environ["COMPOSIO_GMAIL_AUTH_CONFIG_ID"] = ""
 for f in ("test-mailroom.db", "test-mailroom.db-wal", "test-mailroom.db-shm",
           "test-checkpoints.db"):
     p = TMP / f

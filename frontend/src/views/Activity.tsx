@@ -58,7 +58,7 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
 
   return (
     <div className="min-h-full">
-      <div className="max-w-[720px] px-4 py-6 lg:px-6 lg:py-8">
+      <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8 lg:py-8">
         <PageHeader title="Activity" />
 
         {showSummary && (
@@ -67,7 +67,7 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
           </p>
         )}
 
-        <div className="mt-6 border-t border-border">
+        <div className="mt-6 border-t border-subtle">
           {runs.length === 0 ? (
             <EmptyState
               title="No activity yet."
@@ -83,12 +83,12 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
                 const open = expanded === run.run_id;
                 const steps = visibleSteps(run.steps);
                 return (
-                  <li key={run.run_id} className="border-b border-border/70">
+                  <li key={run.run_id} className="border-b border-subtle">
                     <button
                       type="button"
                       onClick={() => setExpanded(open ? null : run.run_id)}
                       aria-expanded={open}
-                      className="flex h-11 w-full cursor-pointer items-center gap-3 text-left transition-colors hover:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-inset focus-visible:outline-none"
+                      className="flex h-12 w-full cursor-pointer items-center gap-3 text-left transition-colors duration-150 hover:bg-hover focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:ring-inset focus-visible:outline-none"
                     >
                       <span className="w-[110px] shrink-0 truncate text-[12px] text-muted sm:w-[148px]">
                         {run.started_at ? formatDateTime(run.started_at) : '—'}
