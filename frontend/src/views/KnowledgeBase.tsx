@@ -161,7 +161,7 @@ export function KnowledgeBase() {
   const chunks = docs.reduce((sum, doc) => sum + doc.chunks, 0);
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 py-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
         title="Knowledge"
         description="Documents your drafts can cite. Every source is listed with the reply."
@@ -183,7 +183,7 @@ export function KnowledgeBase() {
         }
       />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <StatTile
           icon={<FileText size={18} strokeWidth={1.5} />}
           label="Documents"
@@ -326,7 +326,7 @@ export function KnowledgeBase() {
       </section>
 
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center border-2 border-dashed border-azure/50 bg-white/70">
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center border-2 border-dashed border-azure/50 bg-canvas/80">
           <p className="rounded-lg border border-azure-line bg-surface px-4 py-2 text-[14px] font-medium text-ink shadow-pop">
             Drop to add
           </p>

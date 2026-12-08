@@ -206,16 +206,16 @@ export function StatTile({
       {icon && (
         <span
           aria-hidden="true"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-subtle bg-surface text-muted"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-subtle bg-surface text-muted"
         >
           {icon}
         </span>
       )}
       <span className="min-w-0">
-        <span className="block text-[11px] leading-4 font-medium tracking-[0.06em] text-muted uppercase">
+        <span className="block text-[12px] leading-4 font-medium tracking-[0.06em] text-muted uppercase">
           {label}
         </span>
-        <span className="mt-0.5 block truncate text-[16px] leading-6 font-medium text-ink">
+        <span className="mt-1 block truncate text-[20px] leading-7 font-medium tracking-[-0.01em] text-ink">
           {value}
         </span>
         {hint && <span className="hidden truncate text-[12px] leading-4 text-muted sm:block">{hint}</span>}
@@ -224,7 +224,7 @@ export function StatTile({
   );
 
   const className =
-    'flex min-h-[64px] w-full items-center gap-3 rounded-lg border border-subtle bg-surface px-3 py-2 text-left';
+    'flex min-h-[96px] w-full items-center gap-3.5 rounded-lg border border-subtle bg-surface px-4 py-3.5 text-left';
 
   if (!onClick) return <div className={className}>{body}</div>;
   return (
@@ -404,7 +404,7 @@ export function Modal({
 
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/25 p-4 pt-[12vh]"
+      className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-overlay p-4 pt-[12vh]"
       onClick={onClose}
       role="presentation"
     >

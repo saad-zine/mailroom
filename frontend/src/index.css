@@ -51,6 +51,8 @@
   --color-raised: #ffffff;
   --color-hover: #f5f5f5;
   --color-subtle: #ededed;
+  --color-selected: #f1f1f1;
+  --color-overlay: rgb(0 0 0 / 0.28);
 
   /* Secondary accent: clean azure. Selection, focus, links, icons and the one
      primary action per view. azure-ink is the text-safe variant on white. */
@@ -64,6 +66,52 @@
   --color-bad: #dc2626;
 
   --shadow-pop: 0 16px 48px -12px rgba(0, 0, 0, 0.16), 0 4px 12px -4px rgba(0, 0, 0, 0.08);
+
+  --color-field: #fbfbfb;
+  --color-dot: #dcdcdc;
+  --color-skeleton: #f0f0f0;
+}
+
+/* ==========================================================================
+   Dark theme (default)
+   The same layout and rules, inverted: near-black canvas, charcoal surfaces,
+   azure kept as the single accent. Applied before first paint by index.html.
+   ========================================================================== */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-ink: #ededed;
+  --color-body: #c7c7c7;
+  --color-muted: #a1a1a1;
+  --color-faint: #8a8a8a;
+  --color-paper: #171717;
+  --color-canvas: #171717;
+  --color-wash: #1f1f1f;
+  --color-border: #343434;
+  --color-border-strong: #444444;
+
+  --color-surface: #1c1c1c;
+  --color-raised: #202020;
+  --color-hover: #262626;
+  --color-subtle: #2e2e2e;
+  --color-selected: #2a2a2a;
+  --color-overlay: rgb(0 0 0 / 0.6);
+
+  --color-azure: #3ba7ff;
+  --color-azure-soft: #10283a;
+  --color-azure-line: #1e4a68;
+  --color-azure-ink: #7cc6ff;
+
+  --color-ok: #3fb950;
+  --color-warn: #d29922;
+  --color-bad: #f85149;
+
+  --color-field: #1a1a1a;
+  --color-dot: #303030;
+  --color-skeleton: #242424;
+
+  --shadow-pop: 0 16px 48px -12px rgba(0, 0, 0, 0.62), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
 }
 
 html {
@@ -87,22 +135,39 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* The landing page owns a white field too. */
+/* The landing page owns a white field too, whatever the app theme is. */
 html:has(.lp),
 body:has(.lp) {
   background: #ffffff;
   color: #171717;
 }
 
-::selection {
+html:has(.lp) * {
+  scrollbar-color: #d4d4d4 transparent;
+}
+
+html:has(.lp) ::selection {
   background: #cfe9ff;
   color: #171717;
 }
 
-/* Quiet, light scrollbars */
+html:has(.lp) ::-webkit-scrollbar-thumb {
+  background: #d4d4d4;
+}
+
+html:has(.lp) ::-webkit-scrollbar-thumb:hover {
+  background: #bdbdbd;
+}
+
+::selection {
+  background: var(--color-azure-soft);
+  color: var(--color-ink);
+}
+
+/* Quiet scrollbars, tinted by theme */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d4d4d4 transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -115,14 +180,14 @@ body:has(.lp) {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d4;
+  background: var(--color-border-strong);
   border: 3px solid transparent;
   background-clip: content-box;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #bdbdbd;
+  background: var(--color-faint);
   border: 3px solid transparent;
   background-clip: content-box;
 }
@@ -170,8 +235,8 @@ body:has(.lp) {
 
 /* Dotted field used by the dashboard's mailbox panel. */
 .dot-field {
-  background-color: #fbfbfb;
-  background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
+  background-color: var(--color-field);
+  background-image: radial-gradient(var(--color-dot) 1px, transparent 1px);
   background-size: 14px 14px;
   background-position: center;
 }
@@ -206,7 +271,7 @@ body:has(.lp) {
 }
 
 .skeleton {
-  background: #f0f0f0;
+  background: var(--color-skeleton);
 }
 
 @media (prefers-reduced-motion: reduce) {

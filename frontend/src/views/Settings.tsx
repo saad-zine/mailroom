@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, Mail, RefreshCw } from 'lucide-react';
 import {
   api,
@@ -16,6 +16,45 @@ import {
   SkeletonRows,
   StatusDot,
 } from '../components/ui';
+import { applyTheme, currentTheme, subscribeTheme, type Theme } from '../lib/theme';
+import { cn } from '../lib/utils';
+
+const THEME_OPTIONS: Array<{ id: Theme; label: string }> = [
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
+];
+
+function ThemeControl() {
+  const theme = useSyncExternalStore(subscribeTheme, currentTheme);
+
+  return (
+    <div
+      role="group"
+      aria-label="Theme"
+      className="inline-flex rounded-md border border-subtle bg-wash p-0.5"
+    >
+      {THEME_OPTIONS.map((option) => {
+        const active = theme === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => applyTheme(option.id)}
+            className={cn(
+              'h-7 min-w-[64px] cursor-pointer rounded-[5px] px-2.5 text-[12px] font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none',
+              active
+                ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.12)]'
+                : 'text-muted hover:text-ink',
+            )}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> }) {
   // Legacy self-host Gmail (credentials.json on the server). Hosted Gmail goes
@@ -361,6 +400,15 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
               </SettingsRow>
             </SettingsSection>
           )}
+
+          <SettingsSection title="Appearance" description="Saved in this browser.">
+            <SettingsRow
+              label="Theme"
+              description="Dark is the default. Light returns the white field."
+            >
+              <ThemeControl />
+            </SettingsRow>
+          </SettingsSection>
 
           <SettingsSection title="Account">
             <SettingsRow

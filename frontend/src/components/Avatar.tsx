@@ -16,7 +16,8 @@ function hash(input: string): number {
 
 const PALETTE = ['#1f7fd1', '#3ba7ff', '#0f9d8a', '#5b6ee1', '#2f7d5c'];
 
-const TINTS = ['#eef7ff', '#eef7ff', '#e9f7f4', '#eeecff', '#eaf4ee'];
+// The same hue at low alpha works on both the white and charcoal field.
+const TINTS = PALETTE.map((color) => `${color}24`);
 
 /** Small deterministic LCG so the same account always draws the same mark. */
 function createRandom(seed: number): () => number {
@@ -58,7 +59,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        'inline-grid shrink-0 place-items-center overflow-hidden rounded-[6px] border border-black/[0.06]',
+        'inline-grid shrink-0 place-items-center overflow-hidden rounded-[6px] border border-subtle',
         className ?? 'h-8 w-8',
       )}
       style={{ backgroundColor: tint }}

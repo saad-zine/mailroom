@@ -100,15 +100,15 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <div className="grid min-h-dvh grid-rows-1 bg-white lg:grid-cols-[1.02fr_0.98fr]">
+    <div className="grid min-h-dvh grid-rows-1 bg-paper lg:grid-cols-[1.02fr_0.98fr]">
       <section
-        className="flex min-h-dvh flex-col bg-white px-6 py-6 text-ink sm:px-12 sm:py-9"
+        className="flex min-h-dvh flex-col bg-paper px-6 py-6 text-ink sm:px-12 sm:py-9"
         aria-label="Log in"
       >
         <a
           href="/"
           aria-label="Mailroom home"
-          className="inline-flex w-fit items-center rounded-lg focus-visible:ring-2 focus-visible:ring-azure/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
+          className="inline-flex w-fit items-center rounded-lg focus-visible:ring-2 focus-visible:ring-azure/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
         >
           <LogoLockup />
         </a>
@@ -141,7 +141,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
                     signInDemo();
                     onSignedIn();
                   }}
-                  className="mt-6 h-11 w-full cursor-pointer rounded-[10px] border border-[#2f9bf0] bg-azure text-[14px] font-medium text-[#06131f] transition-colors duration-150 hover:bg-[#5cb6ff] focus-visible:ring-2 focus-visible:ring-azure/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
+                  className="mt-6 h-11 w-full cursor-pointer rounded-[10px] border border-[#2f9bf0] bg-azure text-[14px] font-medium text-[#06131f] transition-colors duration-150 hover:bg-[#5cb6ff] focus-visible:ring-2 focus-visible:ring-azure/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none"
                 >
                   Open local workspace
                 </button>
@@ -169,7 +169,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
                 type="button"
                 onClick={() => void signInWithGoogle()}
                 disabled={busy}
-                className="mt-7 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-[10px] border border-[#e2e2e2] bg-white text-[14px] font-medium text-ink transition-colors duration-150 hover:border-[#c4c4c4] hover:bg-[#f7f7f7] focus-visible:ring-2 focus-visible:ring-azure/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+                className="mt-7 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-[10px] border border-border bg-surface text-[14px] font-medium text-ink transition-colors duration-150 hover:border-border-strong hover:bg-hover focus-visible:ring-2 focus-visible:ring-azure/35 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
               >
                 <GoogleGlyph />
                 Continue with Google
@@ -179,9 +179,9 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
                 className="my-6 flex items-center gap-3 text-[12px] text-faint"
                 aria-hidden="true"
               >
-                <span className="h-px flex-1 bg-[#e8e8e8]" />
+                <span className="h-px flex-1 bg-subtle" />
                 or
-                <span className="h-px flex-1 bg-[#e8e8e8]" />
+                <span className="h-px flex-1 bg-subtle" />
               </div>
 
               <div className="space-y-4">
@@ -194,7 +194,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
                     onChange={(event) => setEmail(event.target.value)}
                     autoComplete="email"
                     required
-                    className="h-11 w-full rounded-lg border border-[#e2e2e2] bg-white px-3 text-[14px] text-ink transition-colors placeholder:text-[#9a9a9a] hover:border-[#c4c4c4] focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-[14px] text-ink transition-colors placeholder:text-faint hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
                   />
                 </label>
 
@@ -208,7 +208,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
                       onChange={(event) => setPassword(event.target.value)}
                       autoComplete={isSignin ? 'current-password' : 'new-password'}
                       required
-                      className="h-11 w-full rounded-lg border border-[#e2e2e2] bg-white pr-11 pl-3 text-[14px] text-ink transition-colors placeholder:text-[#9a9a9a] hover:border-[#c4c4c4] focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
+                      className="h-11 w-full rounded-lg border border-border bg-surface pr-11 pl-3 text-[14px] text-ink transition-colors placeholder:text-faint hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -239,7 +239,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
               <button
                 type="submit"
                 disabled={busy}
-                className="mt-6 h-11 w-full cursor-pointer rounded-[10px] border border-[#2f9bf0] bg-azure text-[14px] font-medium text-[#06131f] transition-colors duration-150 hover:bg-[#5cb6ff] focus-visible:ring-2 focus-visible:ring-azure/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
+                className="mt-6 h-11 w-full cursor-pointer rounded-[10px] border border-[#2f9bf0] bg-azure text-[14px] font-medium text-[#06131f] transition-colors duration-150 hover:bg-[#5cb6ff] focus-visible:ring-2 focus-visible:ring-azure/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40"
               >
                 {busy ? 'Working…' : isSignin ? 'Log in' : 'Create account'}
               </button>
@@ -271,7 +271,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
       </section>
 
       <section
-        className="dot-field relative hidden flex-col justify-between overflow-hidden border-l border-subtle bg-[#f7fbff] p-12 lg:flex"
+        className="dot-field relative hidden flex-col justify-between overflow-hidden border-l border-subtle p-12 lg:flex"
         aria-hidden="true"
       >
         <div className="mx-auto flex w-full max-w-[400px] items-center gap-2 text-[12px] text-muted">
@@ -280,7 +280,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
         </div>
 
         <div className="mx-auto w-full max-w-[400px]">
-          <div className="overflow-hidden rounded-xl border border-[#e2e2e2] bg-white shadow-[0_24px_64px_-40px_rgba(15,60,90,0.35)]">
+          <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-pop">
             <div className="flex items-center justify-between gap-3 border-b border-subtle bg-wash/70 px-4 py-2.5">
               <span className="text-[11px] font-medium tracking-[0.06em] text-muted uppercase">
                 Review queue
@@ -310,7 +310,7 @@ export function Auth({ onSignedIn }: { onSignedIn: () => void }) {
               <span className="inline-flex h-8 items-center rounded-md border border-[#2f9bf0] bg-azure px-3 text-[12px] font-medium text-[#06131f]">
                 Approve
               </span>
-              <span className="inline-flex h-8 items-center rounded-md border border-subtle bg-white px-3 text-[12px] font-medium text-muted">
+              <span className="inline-flex h-8 items-center rounded-md border border-subtle bg-surface px-3 text-[12px] font-medium text-muted">
                 Reject
               </span>
               <span className="ml-auto text-[11px] text-faint">You decide</span>

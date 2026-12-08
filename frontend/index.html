@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/mailroom-favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#171717" />
+    <script>
+      // Paint the saved field on the first frame; React re-applies it later.
+      (function () {
+        try {
+          var theme = localStorage.getItem('mailroom_theme') === 'light' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="Drafts support replies from your own documents. You review every one. Nothing is sent for you."

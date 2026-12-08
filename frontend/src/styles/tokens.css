@@ -11,3 +11,17 @@
   --bad: #dc2626;
   --azure: #3ba7ff;
 }
+
+:root[data-theme='dark'] {
+  --bg: #171717;
+  --hover: rgba(255, 255, 255, 0.05);
+  --selected: rgba(255, 255, 255, 0.08);
+  --line: #2e2e2e;
+  --text: #ededed;
+  --text-2: #a1a1a1;
+  --text-3: #8a8a8a;
+  --ok: #3fb950;
+  --warn: #d29922;
+  --bad: #f85149;
+  --azure: #3ba7ff;
+}

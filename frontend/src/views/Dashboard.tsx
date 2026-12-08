@@ -127,7 +127,7 @@ export function Dashboard({
   const recentDocs = docs.slice(0, 4);
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 py-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
         title="Overview"
         description="Your support inbox, drafts, and knowledge at a glance."
@@ -142,13 +142,13 @@ export function Dashboard({
       />
 
       {loading ? (
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_380px]">
-          <div className="grid content-start gap-3 sm:grid-cols-2">
+        <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
+          <div className="grid content-start gap-4 sm:grid-cols-2">
             {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-[64px] w-full rounded-lg" />
+              <Skeleton key={index} className="h-[96px] w-full rounded-lg" />
             ))}
           </div>
-          <Skeleton className="min-h-[276px] w-full rounded-lg" />
+          <Skeleton className="min-h-[304px] w-full rounded-lg" />
         </div>
       ) : error ? (
         <Card className="mt-8">
@@ -156,8 +156,8 @@ export function Dashboard({
         </Card>
       ) : (
         <>
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <div className="grid content-start gap-3 grid-cols-2">
+          <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px]">
+            <div className="grid content-start gap-4 grid-cols-2">
               <StatTile
                 icon={<Inbox size={18} strokeWidth={1.5} />}
                 label="To review"
@@ -456,8 +456,8 @@ function MailboxPanel({
   }
 
   return (
-    <Card className="dot-field relative flex min-h-[276px] items-center justify-center p-5">
-      <div className="w-full max-w-[320px] rounded-lg border border-subtle bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <Card className="dot-field relative flex min-h-[304px] items-center justify-center p-6">
+      <div className="w-full max-w-[380px] rounded-lg border border-subtle bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
         <div className="flex items-center gap-3">
           <MailboxIcon icon={Mail} />
           <div className="min-w-0">

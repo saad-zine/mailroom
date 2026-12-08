@@ -67,7 +67,7 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
   const decisions = (stats?.approved ?? 0) + (stats?.rejected ?? 0);
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 py-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-[1360px] px-4 py-6 lg:px-8 lg:py-8">
       <PageHeader
         title="Activity"
         description="Every queue run and its steps. History is kept in this browser."
@@ -78,7 +78,7 @@ export function Activity({ onOpenReview }: { onOpenReview: () => void }) {
         }
       />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile label="Emails" value={stats ? stats.total_emails : '—'} hint="All time" />
         <StatTile label="Approved" value={stats ? stats.approved : '—'} hint="Drafts accepted" />
         <StatTile label="Rejected" value={stats ? stats.rejected : '—'} hint="Drafts declined" />
