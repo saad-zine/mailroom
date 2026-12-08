@@ -1,13 +1,13 @@
 :root {
-  --bg: #0a0a0a;
-  --hover: rgba(255, 255, 255, 0.04);
-  --selected: rgba(255, 255, 255, 0.07);
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #f2f2f2;
-  --text-2: #9a9a9a;
-  --text-3: #6b6b6b;
-  --ok: #3ecf8e;
-  --warn: #e0a63a;
-  --bad: #e5534b;
+  --bg: #fcfcfc;
+  --hover: rgba(0, 0, 0, 0.04);
+  --selected: rgba(0, 0, 0, 0.06);
+  --line: #e8e8e8;
+  --text: #171717;
+  --text-2: #6e6e6e;
+  --text-3: #9a9a9a;
+  --ok: #2ea043;
+  --warn: #d9920a;
+  --bad: #dc2626;
   --azure: #3ba7ff;
 }

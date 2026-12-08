@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { Logo } from '../components/Logo';
+import { LogoLockup } from '../components/Logo';
 
 const DRAG_THRESHOLD = 6;
 const EDGE_MARGIN = 8;
@@ -153,7 +153,7 @@ export default function FloatingDock({
           draggable={false}
           onClick={() => onNavigate('#top')}
         >
-          <Logo className="h-[22px] w-auto text-white" />
+          <LogoLockup markClassName="text-azure" wordClassName="text-ink" />
         </a>
 
         <nav

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from './lib/api';
 import { Sidebar, MobileTabs } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { Dashboard } from './views/Dashboard';
 import { Review } from './views/Review';
 import { KnowledgeBase } from './views/KnowledgeBase';
 import { Activity } from './views/Activity';
@@ -10,15 +11,19 @@ import { Auth } from './components/Auth';
 import { isDemoSignedIn, signOutDemo } from './lib/demoAuth';
 import { storeToken, supabase } from './lib/supabase';
 
-export type View = 'review' | 'knowledge' | 'activity' | 'settings';
+export type View = 'dashboard' | 'review' | 'knowledge' | 'activity' | 'settings';
 
 function initialView(): View {
-  // The Gmail OAuth callback returns to /app?view=settings; open Settings
-  // there instead of dropping the user on Review.
+  // The Composio callback returns to /app?view=settings; open Settings there
+  // instead of dropping the user on the overview.
   const requested = new URLSearchParams(window.location.search).get('view');
-  return requested === 'settings' || requested === 'knowledge' || requested === 'activity'
+  return requested === 'settings' ||
+    requested === 'knowledge' ||
+    requested === 'activity' ||
+    requested === 'review' ||
+    requested === 'dashboard'
     ? requested
-    : 'review';
+    : 'dashboard';
 }
 
 export default function App() {
@@ -81,6 +86,7 @@ export default function App() {
               <Review />
             ) : (
               <div className="h-full overflow-y-auto bg-canvas">
+                {view === 'dashboard' && <Dashboard email={email} onNavigate={setView} />}
                 {view === 'knowledge' && <KnowledgeBase />}
                 {view === 'activity' && <Activity onOpenReview={() => setView('review')} />}
                 {view === 'settings' && <Settings onSignOut={signOut} />}

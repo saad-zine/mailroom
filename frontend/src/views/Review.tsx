@@ -9,9 +9,21 @@ import {
 import { api, type Category, type Draft, type EmailItem, type RagChunk } from '../lib/api';
 import { formatDateTime, formatRelativeTime, senderName } from '../lib/utils';
 import { recordRun } from '../lib/activity';
-import { Button, EmptyState, ErrorState, Modal, SkeletonRows, StatusDot, Toast, type StatusTone } from '../components/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Modal,
+  PageHeader,
+  SkeletonRows,
+  StatusDot,
+  Toast,
+  type StatusTone,
+} from '../components/ui';
+import { Avatar } from '../components/Avatar';
 import { cn } from '../lib/utils';
-import { Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Plus, RefreshCw } from 'lucide-react';
 
 const CATEGORY_LABELS: Record<Category, string> = {
   product_enquiry: 'Product question',
@@ -368,79 +380,84 @@ export function Review() {
   const replied = status === 'approved' || status === 'sent';
 
   return (
-    <div className="flex h-full min-h-0">
-      <section
+    <div className="flex h-full min-h-0 flex-col">
+      <div
         className={cn(
-          'w-full shrink-0 flex-col border-r border-subtle bg-surface lg:flex lg:w-[380px]',
-          mobileOpen ? 'hidden lg:flex' : 'flex',
+          'shrink-0 px-4 pt-6 lg:px-8',
+          mobileOpen ? 'hidden lg:block' : 'block',
         )}
-        aria-label="Review list"
       >
-        <div className="shrink-0 border-b border-subtle px-4 py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[12px] font-medium tracking-wide text-faint uppercase">
-                Review queue
-              </p>
-              <h1 className="mt-0.5 text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
-                {pendingCount === 0 ? 'All caught up' : `${pendingCount} to review`}
-              </h1>
-              <p className="mt-1 truncate text-[12px] text-muted">
-                {syncLabel(syncing, offline, lastSyncedAt)}
-              </p>
-            </div>
-          </div>
+        <PageHeader
+          title="Review"
+          description="Every draft waits for a human decision. Nothing is sent automatically."
+          actions={
+            <>
+              <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
+                <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
+                Process queue
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setAddError(null);
+                  setAddOpen(true);
+                }}
+              >
+                <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+                Add email
+              </Button>
+            </>
+          }
+        />
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setAddError(null);
-                setAddOpen(true);
-              }}
-            >
-              <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
-              Add email
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => void sync()} loading={syncing}>
-              <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
-              Process queue
-            </Button>
-          </div>
-
-          <div className="mt-3 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => changeTab('review')}
-              aria-pressed={tab === 'review'}
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-subtle">
+          <button
+            type="button"
+            onClick={() => changeTab('review')}
+            aria-pressed={tab === 'review'}
+            className={cn(
+              '-mb-px flex h-9 cursor-pointer items-center gap-2 border-b-2 px-0.5 text-[13px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none',
+              tab === 'review'
+                ? 'border-azure font-medium text-ink'
+                : 'border-transparent text-muted hover:text-ink',
+            )}
+          >
+            Needs review
+            <span
               className={cn(
-                'h-8 cursor-pointer rounded-md px-2 text-[12px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none',
+                'rounded border px-1.5 py-0.5 text-[11px] leading-3 font-medium',
                 tab === 'review'
-                  ? 'bg-azure-soft font-medium text-azure'
-                  : 'text-muted hover:bg-hover hover:text-ink',
+                  ? 'border-azure-line bg-azure-soft text-azure-ink'
+                  : 'border-subtle bg-wash text-muted',
               )}
             >
-              Needs review ({pendingCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => changeTab('done')}
-              aria-pressed={tab === 'done'}
-              className={cn(
-                'h-8 cursor-pointer rounded-md px-2 text-[12px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none',
-                tab === 'done'
-                  ? 'bg-azure-soft font-medium text-azure'
-                  : 'text-muted hover:bg-hover hover:text-ink',
-              )}
-            >
-              Done
-            </button>
+              {pendingCount}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => changeTab('done')}
+            aria-pressed={tab === 'done'}
+            className={cn(
+              '-mb-px flex h-9 cursor-pointer items-center gap-2 border-b-2 px-0.5 text-[13px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none',
+              tab === 'done'
+                ? 'border-azure font-medium text-ink'
+                : 'border-transparent text-muted hover:text-ink',
+            )}
+          >
+            Done
+          </button>
+
+          <div className="ml-auto flex items-center gap-3 pb-2">
+            <span className="hidden text-[12px] text-muted sm:inline">
+              {syncLabel(syncing, offline, lastSyncedAt)}
+            </span>
             <select
               value={category}
               onChange={(event) => changeCategory(event.target.value as Category | 'all')}
               aria-label="Category"
-              className="ml-auto h-8 max-w-[132px] cursor-pointer rounded-md border border-subtle bg-transparent px-2 text-[12px] text-muted transition-colors duration-150 hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
+              className="h-8 cursor-pointer rounded-md border border-subtle bg-surface px-2 text-[12px] text-muted transition-colors duration-150 hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
             >
               <option value="all">All categories</option>
               <option value="product_enquiry">Product question</option>
@@ -450,6 +467,20 @@ export function Review() {
             </select>
           </div>
         </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        <section
+          className={cn(
+            'w-full shrink-0 flex-col border-r border-subtle bg-surface lg:flex lg:w-[400px]',
+            mobileOpen ? 'hidden lg:flex' : 'flex',
+          )}
+          aria-label="Review list"
+        >
+          <div className="flex h-8 shrink-0 items-center justify-between border-b border-subtle bg-wash/60 px-4 text-[11px] font-medium tracking-[0.06em] text-muted uppercase">
+            <span>{tab === 'review' ? 'Pending drafts' : 'Decided drafts'}</span>
+            <span>{visible.length}</span>
+          </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {loading ? (
@@ -483,28 +514,32 @@ export function Review() {
                       type="button"
                       onClick={() => openDraft(draft.id)}
                       className={cn(
-                        'flex h-12 w-full cursor-pointer items-center gap-3 border-b border-subtle px-4 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:ring-inset focus-visible:outline-none',
+                        'flex w-full cursor-pointer items-start gap-3 border-b border-subtle px-4 py-3 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:ring-inset focus-visible:outline-none',
                         active
                           ? 'bg-azure-soft shadow-[inset_2px_0_0_var(--color-azure)]'
                           : 'hover:bg-hover',
                       )}
                     >
-                      <StatusDot tone={STATUS_TONES[draft.status]} />
+                      <Avatar seed={draft.sender} className="mt-0.5 h-8 w-8 rounded-[6px]" />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[16px] leading-5 font-medium text-ink">
+                          <span className="truncate text-[13px] leading-5 font-medium text-ink">
                             {senderName(draft.sender)}
                           </span>
-                          <span className="shrink-0 text-[12px] leading-4 text-muted">
+                          <span className="shrink-0 text-[11px] leading-4 text-muted">
                             {formatRelativeTime(draft.created_at)}
                           </span>
                         </span>
-                        <span className="mt-1 flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[14px] leading-5 text-muted">
-                            {draft.subject}
-                          </span>
-                          <span className="shrink-0 text-[12px] leading-4 text-muted">
+                        <span className="mt-0.5 block truncate text-[13px] leading-5 text-muted">
+                          {draft.subject}
+                        </span>
+                        <span className="mt-1.5 flex items-center gap-2">
+                          <span className="rounded border border-subtle px-1.5 py-0.5 text-[11px] leading-3 text-muted">
                             {CATEGORY_LABELS[draft.category]}
+                          </span>
+                          <span className="flex items-center gap-1.5 text-[11px] leading-4 text-muted">
+                            <StatusDot tone={STATUS_TONES[draft.status]} />
+                            {STATUS_LABELS[draft.status]}
                           </span>
                         </span>
                       </span>
@@ -516,69 +551,90 @@ export function Review() {
           )}
         </div>
 
-        <p className="hidden shrink-0 border-t border-subtle px-4 py-2 text-[12px] text-faint lg:block">
+        <p className="hidden h-8 shrink-0 items-center border-t border-subtle px-4 text-[11px] text-faint lg:flex">
           J / K move · A approve · R reject · E edit
         </p>
       </section>
 
       <section
         className={cn(
-          'min-w-0 flex-1 flex-col lg:flex',
+          'min-w-0 flex-1 flex-col bg-canvas lg:flex',
           mobileOpen ? 'flex' : 'hidden',
         )}
         aria-label="Draft detail"
       >
         {detailLoading && !detail && listed ? (
-          <div className="px-4 py-6 lg:px-6">
+          <div className="px-4 py-6 lg:px-8">
             <SkeletonRows rows={4} />
           </div>
         ) : detailError && !detail ? (
           <ErrorState onRetry={() => setDetailVersion((value) => value + 1)} />
         ) : !detail ? (
-          <EmptyState title="Select a draft." body="Choose an email from the list." />
+          <div className="grid h-full place-items-center">
+            <EmptyState title="Select a draft." body="Choose an email from the list." />
+          </div>
         ) : (
           <div className="h-full overflow-y-auto">
-            <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8">
+            <div className="mx-auto w-full max-w-[860px] px-4 py-6 lg:px-8">
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="mb-4 inline-flex min-h-8 cursor-pointer items-center text-[14px] text-muted transition-colors duration-150 hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none lg:hidden"
+                className="mb-4 inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-[13px] text-muted transition-colors duration-150 hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none lg:hidden"
               >
+                <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
                 Back
               </button>
 
-              <div className="flex flex-wrap items-center gap-2 text-[12px] text-faint">
-                <span className="rounded border border-subtle px-1.5 py-0.5 text-muted">
+              <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                <span className="rounded border border-subtle bg-surface px-1.5 py-0.5 text-muted">
                   {CATEGORY_LABELS[detail.draft.category]}
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1.5 text-muted">
                   <StatusDot tone={STATUS_TONES[detail.draft.status]} />
                   {STATUS_LABELS[detail.draft.status]}
                 </span>
               </div>
 
-              <h2 className="mt-2 text-[20px] leading-snug font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="mt-2 text-[24px] leading-8 font-medium tracking-[-0.02em] text-ink">
                 {detail.draft.subject}
               </h2>
-              <p className="mt-1 text-[12px] leading-5 break-words text-muted">
-                From {senderName(detail.email.sender)}{' '}
-                <span className="font-mono break-all">&lt;{detail.email.sender}&gt;</span> ·{' '}
-                {formatDateTime(detail.email.received_at)}
-              </p>
 
-              <div className="mt-5 rounded-lg border border-subtle bg-surface p-4">
-                <p className="text-[12px] font-medium tracking-wide text-faint uppercase">
-                  Message
-                </p>
-                <p className="mt-2 text-[14px] leading-7 whitespace-pre-wrap break-words text-body">
-                  {detail.email.body || detail.email.snippet}
-                </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] leading-5 text-muted">
+                <Avatar seed={detail.email.sender} className="h-5 w-5 rounded-[4px]" />
+                <span className="min-w-0 break-words">
+                  From {senderName(detail.email.sender)}{' '}
+                  <span className="font-mono break-all">&lt;{detail.email.sender}&gt;</span>
+                </span>
+                <span className="h-1 w-1 rounded-full bg-border-strong" aria-hidden="true" />
+                <span>{formatDateTime(detail.email.received_at)}</span>
               </div>
 
-              <div className="mt-6">
-                <div className="flex items-center justify-between gap-3 border-b border-subtle pb-2">
-                  <h3 className="text-[16px] font-medium text-ink">Draft reply</h3>
-                  {bodyDirty && <span className="text-[12px] text-muted">Edited</span>}
+              <Card className="mt-6 overflow-hidden">
+                <div className="flex items-center justify-between gap-3 border-b border-subtle bg-wash/50 px-4 py-2.5">
+                  <p className="text-[11px] font-medium tracking-[0.06em] text-muted uppercase">
+                    Message
+                  </p>
+                  <p className="text-[11px] text-faint">Original email</p>
+                </div>
+                <p className="px-4 py-4 text-[14px] leading-7 whitespace-pre-wrap break-words text-body">
+                  {detail.email.body || detail.email.snippet}
+                </p>
+              </Card>
+
+              <div className="mt-8">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <h3 className="text-[16px] leading-6 font-medium text-ink">Draft reply</h3>
+                    <p className="text-[12px] text-muted">
+                      Edit before approving. The decision is recorded.
+                    </p>
+                  </div>
+                  {bodyDirty && (
+                    <span className="flex items-center gap-1.5 text-[11px] text-muted">
+                      <StatusDot tone="warn" />
+                      Unsaved edits
+                    </span>
+                  )}
                 </div>
                 <textarea
                   ref={textareaRef}
@@ -597,7 +653,7 @@ export function Review() {
                   }}
                   rows={10}
                   aria-label="Draft reply"
-                  className="mt-3 min-h-[220px] w-full resize-y rounded-lg border border-subtle bg-surface px-3 py-3 text-[14px] leading-relaxed text-body transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none read-only:cursor-default read-only:text-muted"
+                  className="mt-3 min-h-[260px] w-full resize-y rounded-lg border border-subtle bg-surface px-3.5 py-3 text-[14px] leading-6 text-body transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none read-only:cursor-default read-only:bg-wash read-only:text-muted"
                   placeholder="Write the reply…"
                 />
 
@@ -608,88 +664,91 @@ export function Review() {
                     {detail.draft.decision_note ? ` — ${detail.draft.decision_note}` : ''}
                   </p>
                 )}
+              </div>
 
-                <div className="mt-6">
-                  <h3 className="text-[12px] font-medium tracking-wide text-faint uppercase">
-                    Sources
-                  </h3>
-                  {detail.rag.length === 0 ? (
-                    <p className="mt-1 text-[14px] text-muted">No sources.</p>
-                  ) : (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {detail.rag.map((chunk, index) => (
-                        <div key={`${chunk.source}-${index}`} className="max-w-full">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedSource(expandedSource === index ? null : index)
-                            }
-                            aria-expanded={expandedSource === index}
-                            className="inline-flex h-8 max-w-full cursor-pointer items-center truncate rounded-md border border-subtle px-3 text-[12px] text-muted transition-colors duration-150 hover:border-azure/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
-                          >
-                            {chunk.source}
-                          </button>
-                          {expandedSource === index && (
-                            <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
-                              {chunk.chunk}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-6">
-                  {!decided ? (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap gap-2">
-                        <Button variant="primary" onClick={() => void approve()} loading={deciding}>
-                          Approve
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          onClick={() => setRejectOpen((value) => !value)}
-                          disabled={deciding}
+              <div className="mt-6 border-t border-subtle pt-5">
+                <h3 className="text-[11px] font-medium tracking-[0.06em] text-muted uppercase">
+                  Sources
+                </h3>
+                {detail.rag.length === 0 ? (
+                  <p className="mt-1 text-[13px] text-muted">No sources retrieved.</p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {detail.rag.map((chunk, index) => (
+                      <div key={`${chunk.source}-${index}`} className="max-w-full">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedSource(expandedSource === index ? null : index)
+                          }
+                          aria-expanded={expandedSource === index}
+                          className="inline-flex h-8 max-w-full cursor-pointer items-center truncate rounded-md border border-subtle bg-surface px-3 text-[12px] text-muted transition-colors duration-150 hover:border-azure/40 hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
                         >
+                          {chunk.source}
+                        </button>
+                        {expandedSource === index && (
+                          <p className="mt-2 max-w-[68ch] rounded-md border border-subtle bg-wash px-3 py-2 text-[13px] leading-relaxed text-muted">
+                            {chunk.chunk}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-subtle bg-canvas/95 px-4 py-3 backdrop-blur lg:-mx-8 lg:px-8">
+                {!decided ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="primary" onClick={() => void approve()} loading={deciding}>
+                        Approve
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => setRejectOpen((value) => !value)}
+                        disabled={deciding}
+                      >
+                        Reject
+                      </Button>
+                      <span className="ml-auto hidden items-center gap-1.5 text-[11px] text-faint sm:flex">
+                        <kbd className="rounded border border-subtle bg-surface px-1.5 py-0.5 font-mono">
+                          ⌘ ↵
+                        </kbd>
+                        to approve
+                      </span>
+                    </div>
+                    {rejectOpen && (
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          value={rejectReason}
+                          onChange={(event) => setRejectReason(event.target.value)}
+                          placeholder="Reason (optional)"
+                          aria-label="Reason (optional)"
+                          className="h-9 min-w-0 flex-1 rounded-md border border-subtle bg-surface px-3 text-[14px] text-ink transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
+                        />
+                        <Button variant="danger" onClick={() => void reject()} loading={deciding}>
                           Reject
                         </Button>
                       </div>
-                      {rejectOpen && (
-                        <div className="flex flex-wrap gap-2">
-                          <input
-                            value={rejectReason}
-                            onChange={(event) => setRejectReason(event.target.value)}
-                            placeholder="Reason (optional)"
-                            aria-label="Reason (optional)"
-                            className="h-9 min-w-0 flex-1 rounded-md border border-subtle bg-surface px-3 text-[14px] text-ink transition-colors duration-150 placeholder:text-muted hover:border-border-strong focus:border-azure/60 focus:ring-2 focus:ring-azure/20 focus:outline-none"
-                          />
-                          <Button
-                            variant="secondary"
-                            onClick={() => void reject()}
-                            loading={deciding}
-                          >
-                            Reject
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ) : replied ? (
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="secondary" onClick={() => void copyReply()}>
-                        Copy reply
-                      </Button>
-                      <Button variant="secondary" onClick={openInMailApp}>
-                        Open in mail app
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
+                    )}
+                  </div>
+                ) : replied ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" onClick={() => void copyReply()}>
+                      Copy reply
+                    </Button>
+                    <Button variant="secondary" onClick={openInMailApp}>
+                      Open in mail app
+                    </Button>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>
         )}
       </section>
+      </div>
 
       {addOpen && (
         <Modal

@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Mailroom — type system
-   Inter for interface + display, Geist Mono for addresses and shortcuts.
-   Self-hosted latin subsets; no third-party font requests at runtime.
+   Mailroom — light dashboard
+   The visual language is modelled on the Supabase dashboard: white surfaces,
+   1px rules, compact rows, 16px icons and a single azure accent.
    ========================================================================== */
 
 @font-face {
@@ -22,8 +22,6 @@
   src: url('/fonts/geist-mono-normal-300-600.woff2') format('woff2');
 }
 
-/* Instrument Serif is already in public/fonts; it was unused. One italic
-   line on the landing page is the only place it appears. */
 @font-face {
   font-family: 'Instrument Serif';
   font-style: italic;
@@ -37,34 +35,35 @@
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: 'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif;
 
-  --color-ink: #f2f2f2;
-  --color-body: #d0d0d0;
-  --color-muted: #9a9a9a;
-  --color-faint: #6b6b6b;
-  --color-paper: #101010;
-  --color-canvas: #0a0a0a;
-  --color-wash: #151515;
-  --color-border: #232323;
-  --color-border-strong: #333333;
+  --color-ink: #171717;
+  --color-body: #3f3f3f;
+  --color-muted: #6e6e6e;
+  --color-faint: #9a9a9a;
+  --color-paper: #ffffff;
+  --color-canvas: #fcfcfc;
+  --color-wash: #f7f7f7;
+  --color-border: #e8e8e8;
+  --color-border-strong: #d4d4d4;
 
-  /* Supabase-style panel layering: one raised surface above the canvas,
-     separated by 1px rules rather than cards/shadows. */
-  --color-surface: #0f0f0f;
-  --color-raised: #141414;
-  --color-hover: rgba(255, 255, 255, 0.045);
-  --color-subtle: #1e1e1e;
+  /* Panel layering: white surfaces above a near-white canvas, separated by
+     1px rules. No glows, no gradients. */
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-hover: #f5f5f5;
+  --color-subtle: #ededed;
 
-  /* Secondary accent: clean azure. Used for selection, focus, links and
-     the one primary action — never as a decorative fill. */
+  /* Secondary accent: clean azure. Selection, focus, links, icons and the one
+     primary action per view. azure-ink is the text-safe variant on white. */
   --color-azure: #3ba7ff;
-  --color-azure-soft: rgba(59, 167, 255, 0.12);
-  --color-azure-line: rgba(59, 167, 255, 0.35);
+  --color-azure-soft: #eef7ff;
+  --color-azure-line: #c5e5ff;
+  --color-azure-ink: #0e6fb6;
 
-  --color-ok: #3ecf8e;
-  --color-warn: #e0a63a;
-  --color-bad: #e5534b;
+  --color-ok: #2ea043;
+  --color-warn: #d9920a;
+  --color-bad: #dc2626;
 
-  --shadow-pop: 0 24px 60px -16px rgba(0, 0, 0, 0.7), 0 8px 20px -12px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 16px 48px -12px rgba(0, 0, 0, 0.16), 0 4px 12px -4px rgba(0, 0, 0, 0.08);
 }
 
 html {
@@ -80,32 +79,30 @@ body,
 body {
   margin: 0;
   background: var(--color-canvas);
-  color: var(--color-body);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* The app is a tool, not a page: it fills the viewport and only inner panes
-   scroll. The landing page keeps its own scroll behaviour. */
-
-/* The landing page owns the near-black field. */
+/* The landing page owns a white field too. */
 html:has(.lp),
 body:has(.lp) {
-  background: #0a0a0a;
-  color: #ffffff;
+  background: #ffffff;
+  color: #171717;
 }
 
 ::selection {
-  background: rgba(255, 255, 255, 0.18);
+  background: #cfe9ff;
+  color: #171717;
 }
 
-/* Slim, quiet scrollbars */
+/* Quiet, light scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #333333 transparent;
+  scrollbar-color: #d4d4d4 transparent;
 }
 
 ::-webkit-scrollbar {
@@ -118,22 +115,72 @@ body:has(.lp) {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #333333;
+  background: #d4d4d4;
   border: 3px solid transparent;
   background-clip: content-box;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4a4a4a;
+  background: #bdbdbd;
   border: 3px solid transparent;
   background-clip: content-box;
 }
 
+/* ---------------------------------------------------------------- sidebar */
+/* Supabase's icon rail expands on hover and on keyboard focus. Pinning keeps
+   it open; the width transition is the only layout animation in the app. */
+.rail {
+  width: 48px;
+  transition: width 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rail:hover,
+.rail:focus-within,
+.rail[data-pinned='true'] {
+  width: 208px;
+}
+
+.rail .rail-label {
+  opacity: 0;
+  transform: translateX(-2px);
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+  white-space: nowrap;
+}
+
+.rail:hover .rail-label,
+.rail:focus-within .rail-label,
+.rail[data-pinned='true'] .rail-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.rail .rail-wordmark {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.rail:hover .rail-wordmark,
+.rail:focus-within .rail-wordmark,
+.rail[data-pinned='true'] .rail-wordmark {
+  opacity: 1;
+}
+
+/* Dotted field used by the dashboard's mailbox panel. */
+.dot-field {
+  background-color: #fbfbfb;
+  background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
+  background-size: 14px 14px;
+  background-position: center;
+}
+
+/* ---------------------------------------------------------------- motion */
 @keyframes pop {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(4px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -159,7 +206,7 @@ body:has(.lp) {
 }
 
 .skeleton {
-  background: #1a1a1a;
+  background: #f0f0f0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -169,5 +216,9 @@ body:has(.lp) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .rail {
+    transition: none;
   }
 }

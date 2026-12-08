@@ -1,24 +1,32 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { Loader2, MoreHorizontal, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 /* ---------- Button ---------- */
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md';
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    'border border-azure bg-azure text-[#06121f] hover:bg-[#5cb6ff] focus-visible:ring-azure/50',
+    'border border-[#2f9bf0] bg-azure text-[#06131f] hover:bg-[#5cb6ff] focus-visible:ring-azure/40',
   secondary:
-    'border border-subtle bg-transparent text-ink hover:border-border-strong hover:bg-hover focus-visible:ring-azure/40',
+    'border border-subtle bg-surface text-ink hover:bg-hover hover:border-border-strong focus-visible:ring-azure/30',
   ghost:
-    'border border-transparent bg-transparent text-muted hover:bg-hover hover:text-ink focus-visible:ring-azure/40',
+    'border border-transparent bg-transparent text-muted hover:bg-hover hover:text-ink focus-visible:ring-azure/30',
+  danger:
+    'border border-subtle bg-surface text-bad hover:bg-bad/[0.06] hover:border-bad/30 focus-visible:ring-bad/25',
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: 'h-8 gap-2 px-3 text-[12px]',
-  md: 'h-9 gap-2 px-4 text-[14px]',
+  sm: 'h-8 gap-1.5 px-2.5 text-[12px]',
+  md: 'h-9 gap-2 px-3.5 text-[14px]',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -57,13 +65,14 @@ export function Button({
 
 /* ---------- Status ---------- */
 
-export type StatusTone = 'ok' | 'warn' | 'bad' | 'muted';
+export type StatusTone = 'ok' | 'warn' | 'bad' | 'muted' | 'info';
 
 const statusColors: Record<StatusTone, string> = {
   ok: 'bg-ok',
   warn: 'bg-warn',
   bad: 'bg-bad',
   muted: 'bg-faint',
+  info: 'bg-azure',
 };
 
 export function StatusDot({ tone, className }: { tone: StatusTone; className?: string }) {
@@ -81,54 +90,154 @@ export function PageHeader({
   title,
   description,
   actions,
+  meta,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  meta?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4">
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
-          {title}
-        </h1>
+        <h1 className="text-[24px] leading-8 font-medium tracking-[-0.02em] text-ink">{title}</h1>
         {description && (
-          <p className="mt-1 max-w-[52ch] text-[14px] leading-relaxed text-muted">{description}</p>
+          <p className="mt-1 max-w-[62ch] text-[14px] leading-5 text-muted">{description}</p>
         )}
+        {meta && <div className="mt-2 flex flex-wrap items-center gap-2">{meta}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 pt-0.5">{actions}</div>}
     </div>
   );
 }
 
-/* ---------- Panel: a ruled section, not a card ---------- */
+/* ---------- Surfaces ---------- */
 
-export function Panel({
+export function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('rounded-lg border border-subtle bg-surface', className)}>{children}</div>
+  );
+}
+
+/**
+ * Supabase-style settings block: a section heading above one bordered container
+ * whose rows are separated by 1px rules. Used for Settings and other grouped
+ * configuration, not as a generic content card.
+ */
+export function SettingsSection({
   title,
   description,
-  actions,
   children,
+  footer,
+  className,
 }: {
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
-  actions?: ReactNode;
-  children?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="border-b border-subtle py-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[16px] leading-tight font-medium text-ink">{title}</h2>
-          {description && (
-            <p className="mt-1 max-w-[56ch] text-[14px] leading-relaxed text-muted">
-              {description}
-            </p>
-          )}
-        </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    <section className={cn('mt-10 first:mt-0', className)}>
+      <div className="mb-3">
+        <h2 className="text-[18px] leading-6 font-medium tracking-[-0.01em] text-ink">{title}</h2>
+        {description && <p className="mt-1 max-w-[70ch] text-[14px] text-muted">{description}</p>}
       </div>
-      {children && <div className="mt-3">{children}</div>}
+      <div className="overflow-hidden rounded-lg border border-subtle bg-surface">
+        <div className="divide-y divide-subtle">{children}</div>
+        {footer && (
+          <div className="flex items-center justify-end gap-2 border-t border-subtle bg-wash/60 px-4 py-3">
+            {footer}
+          </div>
+        )}
+      </div>
     </section>
+  );
+}
+
+export function SettingsRow({
+  label,
+  description,
+  children,
+  stacked = false,
+}: {
+  label: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  stacked?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'px-4 py-3.5',
+        stacked
+          ? 'space-y-3'
+          : 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
+      )}
+    >
+      <div className="min-w-0">
+        <p className="text-[14px] leading-5 font-medium text-ink">{label}</p>
+        {description && (
+          <p className="mt-0.5 max-w-[52ch] text-[13px] leading-5 text-muted">{description}</p>
+        )}
+      </div>
+      {children && <div className={cn('shrink-0', stacked && 'w-full')}>{children}</div>}
+    </div>
+  );
+}
+
+/* ---------- Stat tile ---------- */
+
+export function StatTile({
+  icon,
+  label,
+  value,
+  hint,
+  onClick,
+}: {
+  icon?: ReactNode;
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      {icon && (
+        <span
+          aria-hidden="true"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-subtle bg-surface text-muted"
+        >
+          {icon}
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block text-[11px] leading-4 font-medium tracking-[0.06em] text-muted uppercase">
+          {label}
+        </span>
+        <span className="mt-0.5 block truncate text-[16px] leading-6 font-medium text-ink">
+          {value}
+        </span>
+        {hint && <span className="hidden truncate text-[12px] leading-4 text-muted sm:block">{hint}</span>}
+      </span>
+    </>
+  );
+
+  const className =
+    'flex min-h-[64px] w-full items-center gap-3 rounded-lg border border-subtle bg-surface px-3 py-2 text-left';
+
+  if (!onClick) return <div className={className}>{body}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        className,
+        'cursor-pointer transition-colors duration-150 hover:bg-wash focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none',
+      )}
+    >
+      {body}
+    </button>
   );
 }
 
@@ -140,9 +249,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function SkeletonRows({ rows = 3 }: { rows?: number }) {
   return (
-    <div>
+    <div aria-hidden="true">
       {Array.from({ length: rows }, (_, row) => (
-        <div key={row} className="flex h-11 items-center gap-3 border-b border-border/70 px-4">
+        <div key={row} className="flex h-12 items-center gap-3 border-b border-subtle px-4">
           <Skeleton className="h-2.5 w-1/4" />
           <Skeleton className="h-2.5 w-1/3" />
         </div>
@@ -155,15 +264,18 @@ export function EmptyState({
   title,
   body,
   action,
+  icon,
 }: {
   title: string;
   body?: string;
   action?: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
-    <div className="px-4 py-12">
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      {icon && <div className="mb-3 text-faint">{icon}</div>}
       <p className="text-[14px] font-medium text-ink">{title}</p>
-      {body && <p className="mt-1 text-[14px] leading-relaxed text-muted">{body}</p>}
+      {body && <p className="mt-1 max-w-[42ch] text-[14px] leading-5 text-muted">{body}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -177,8 +289,8 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="px-4 py-12">
-      <p className="text-[14px] text-ink">{message}</p>
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <p className="text-[14px] font-medium text-ink">{message}</p>
       {onRetry && (
         <div className="mt-4">
           <Button variant="secondary" size="sm" onClick={onRetry}>
@@ -195,6 +307,7 @@ export function ErrorState({
 export type MenuItem = {
   label: string;
   onSelect: () => void;
+  danger?: boolean;
 };
 
 export function Menu({
@@ -233,7 +346,7 @@ export function Menu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
       >
         <MoreHorizontal size={16} strokeWidth={1.5} />
       </button>
@@ -241,7 +354,7 @@ export function Menu({
         <div
           role="menu"
           className={cn(
-            'animate-pop absolute top-full z-20 mt-1 min-w-[168px] rounded-lg border border-subtle bg-raised p-1 shadow-pop',
+            'animate-pop absolute top-full z-30 mt-1 min-w-[168px] rounded-lg border border-subtle bg-raised p-1 shadow-pop',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -255,7 +368,8 @@ export function Menu({
                 item.onSelect();
               }}
               className={cn(
-                'flex min-h-8 w-full cursor-pointer items-center rounded-md px-2.5 text-left text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none',
+                'flex min-h-8 w-full cursor-pointer items-center rounded-md px-2.5 text-left text-[13px] transition-colors duration-150 hover:bg-hover focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none',
+                item.danger ? 'text-bad' : 'text-body hover:text-ink',
               )}
             >
               {item.label}
@@ -271,10 +385,12 @@ export function Menu({
 
 export function Modal({
   title,
+  description,
   children,
   onClose,
 }: {
   title: string;
+  description?: string;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -288,7 +404,7 @@ export function Modal({
 
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[12vh]"
+      className="animate-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/25 p-4 pt-[12vh]"
       onClick={onClose}
       role="presentation"
     >
@@ -299,13 +415,16 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-center justify-between border-b border-subtle px-5 py-3.5">
-          <h2 className="text-[16px] font-medium text-ink">{title}</h2>
+        <div className="flex items-start justify-between gap-4 border-b border-subtle px-5 py-3.5">
+          <div>
+            <h2 className="text-[16px] leading-5 font-medium text-ink">{title}</h2>
+            {description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
+            className="-mt-1 -mr-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
           >
             <X size={16} strokeWidth={1.5} />
           </button>
@@ -323,7 +442,7 @@ export function Toast({ message }: { message: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="animate-pop pointer-events-none fixed right-6 bottom-6 z-50 rounded-md border border-subtle bg-raised px-3.5 py-2 text-[14px] text-ink shadow-pop"
+      className="animate-pop fixed right-6 bottom-6 z-50 rounded-lg border border-subtle bg-raised px-3.5 py-2 text-[13px] text-ink shadow-pop"
     >
       {message}
     </div>

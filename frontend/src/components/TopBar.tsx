@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Settings as SettingsIcon, ChevronDown } from 'lucide-react';
+import { ChevronDown, HelpCircle, LogOut, Settings as SettingsIcon } from 'lucide-react';
 import type { View } from '../App';
 import { api } from '../lib/api';
-import { Logo } from './Logo';
+import { Avatar } from './Avatar';
+import { LogoLockup } from './Logo';
+
+const SHORTCUTS: Array<[string, string]> = [
+  ['J / K', 'Next / previous draft'],
+  ['A', 'Approve the open draft'],
+  ['R', 'Reject the open draft'],
+  ['E', 'Edit the reply'],
+];
 
 export function TopBar({
   email,
@@ -13,7 +21,7 @@ export function TopBar({
   onNavigate: (view: View) => void;
   onSignOut: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState<'account' | 'help' | null>(null);
   const [demo, setDemo] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -25,12 +33,12 @@ export function TopBar({
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!menu) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(event.target as Node)) setMenu(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') setMenu(null);
     };
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -38,27 +46,33 @@ export function TopBar({
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
-
-  const initial = (email ?? 'A').slice(0, 1).toUpperCase();
+  }, [menu]);
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-4 lg:px-6">
-      <div className="flex min-h-8 shrink-0 items-center gap-2.5">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-subtle bg-surface px-3">
+      <div className="flex min-w-0 items-center gap-2">
         <a
           href="/app"
           onClick={(event) => {
             event.preventDefault();
-            onNavigate('review');
+            onNavigate('dashboard');
           }}
-          aria-label="Mailroom — go to Review"
-          className="flex min-h-8 shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
+          aria-label="Mailroom — go to Overview"
+          className="flex min-h-8 shrink-0 items-center rounded-md px-1 focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
         >
-          <Logo className="h-[22px] w-auto" />
+          <LogoLockup />
         </a>
+
+        <span className="mx-1 hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+
+        <span className="hidden min-w-0 items-center gap-1.5 text-[13px] text-muted sm:flex">
+          <Avatar seed={email} className="h-5 w-5 rounded-[4px]" />
+          <span className="truncate">Workspace</span>
+        </span>
+
         {demo && (
           <span
-            className="rounded border border-subtle px-1.5 py-0.5 text-[12px] leading-4 text-muted"
+            className="ml-1 rounded border border-azure-line bg-azure-soft px-1.5 py-0.5 text-[11px] leading-4 font-medium text-azure-ink"
             title="Demo data — mock mode"
           >
             Demo
@@ -66,58 +80,97 @@ export function TopBar({
         )}
       </div>
 
-      <div ref={rootRef} className="relative">
-        <button
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-label="Account menu"
-          onClick={() => setOpen((value) => !value)}
-          className="flex h-8 cursor-pointer items-center gap-2 rounded-md pr-1 pl-1 text-[14px] text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
-        >
-          <span
-            aria-hidden="true"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-subtle bg-azure-soft text-[12px] font-medium text-azure"
+      <div ref={rootRef} className="flex shrink-0 items-center gap-1">
+        <div className="relative">
+          <button
+            type="button"
+            aria-label="Keyboard shortcuts"
+            aria-haspopup="menu"
+            aria-expanded={menu === 'help'}
+            onClick={() => setMenu(menu === 'help' ? null : 'help')}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
           >
-            {initial}
-          </span>
-          <span className="hidden max-w-[180px] truncate sm:inline">{email ?? 'Account'}</span>
-          <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
-        </button>
-        {open && (
-          <div
-            role="menu"
-            className="animate-pop absolute top-full right-0 z-30 mt-1.5 min-w-[220px] rounded-lg border border-subtle bg-raised p-1 shadow-pop"
+            <HelpCircle size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+          {menu === 'help' && (
+            <div
+              role="menu"
+              className="animate-pop absolute top-full right-0 z-30 mt-1 w-[260px] rounded-lg border border-subtle bg-raised p-1.5 shadow-pop"
+            >
+              <p className="px-2 py-1 text-[11px] font-medium tracking-[0.06em] text-muted uppercase">
+                Shortcuts
+              </p>
+              {SHORTCUTS.map(([key, label]) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-[13px]"
+                >
+                  <span className="text-body">{label}</span>
+                  <kbd className="rounded border border-subtle bg-wash px-1.5 py-0.5 font-mono text-[11px] text-muted">
+                    {key}
+                  </kbd>
+                </div>
+              ))}
+              <div className="my-1 h-px bg-subtle" />
+              <a
+                href="/"
+                className="flex min-h-8 items-center rounded-md px-2 text-[13px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
+              >
+                Open the public page
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menu === 'account'}
+            aria-label="Account menu"
+            onClick={() => setMenu(menu === 'account' ? null : 'account')}
+            className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] text-muted transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
           >
-            <p className="truncate border-b border-subtle px-2.5 pt-1 pb-2 text-[12px] text-muted">
-              {email ?? 'Signed in'}
-            </p>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onNavigate('settings');
-              }}
-              className="mt-1 flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
+            <Avatar seed={email} className="h-6 w-6 rounded-[5px]" />
+            <span className="hidden max-w-[180px] truncate sm:inline">{email ?? 'Account'}</span>
+            <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
+          </button>
+          {menu === 'account' && (
+            <div
+              role="menu"
+              className="animate-pop absolute top-full right-0 z-30 mt-1 min-w-[232px] rounded-lg border border-subtle bg-raised p-1 shadow-pop"
             >
-              <SettingsIcon size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
-              Settings
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onSignOut();
-              }}
-              className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[14px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/50 focus-visible:outline-none"
-            >
-              <LogOut size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
-              Log out
-            </button>
-          </div>
-        )}
+              <div className="flex items-center gap-2 border-b border-subtle px-2 py-2">
+                <Avatar seed={email} className="h-7 w-7 rounded-[5px]" />
+                <p className="min-w-0 truncate text-[12px] text-muted">{email ?? 'Signed in'}</p>
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(null);
+                  onNavigate('settings');
+                }}
+                className="mt-1 flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
+              >
+                <SettingsIcon size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
+                Settings
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(null);
+                  onSignOut();
+                }}
+                className="flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-body transition-colors duration-150 hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none"
+              >
+                <LogOut size={16} strokeWidth={1.5} aria-hidden="true" className="text-faint" />
+                Log out
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

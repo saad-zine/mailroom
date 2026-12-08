@@ -7,7 +7,15 @@ import {
   type Me,
   type SettingsInfo,
 } from '../lib/api';
-import { Button, ErrorState, PageHeader, Panel, SkeletonRows, StatusDot } from '../components/ui';
+import {
+  Button,
+  ErrorState,
+  PageHeader,
+  SettingsRow,
+  SettingsSection,
+  SkeletonRows,
+  StatusDot,
+} from '../components/ui';
 
 export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> }) {
   // Legacy self-host Gmail (credentials.json on the server). Hosted Gmail goes
@@ -164,184 +172,242 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
   };
 
   return (
-    <div className="min-h-full">
-      <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8 lg:py-8">
-        <PageHeader title="Settings" />
+    <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8 lg:py-8">
+      <PageHeader
+        title="Settings"
+        description="Manage your mailbox, account, and deployment."
+      />
 
-        {loading ? (
-          <div className="mt-5">
-            <SkeletonRows />
-          </div>
-        ) : error ? (
-          <div className="mt-5">
-            <ErrorState onRetry={retry} />
-          </div>
-        ) : (
-          <div className="divide-y divide-subtle border-b border-subtle">
-            <Panel
-              title="Gmail"
-              description="Connect a mailbox so new customer mail lands in Review automatically."
-              actions={
-                composio?.connected ? (
-                  <span className="flex items-center gap-2 text-[12px] text-muted">
-                    <StatusDot tone="ok" />
-                    Connected
-                  </span>
-                ) : undefined
-              }
-            >
-              {composio?.available ? (
+      {loading ? (
+        <div className="mt-8">
+          <SkeletonRows rows={5} />
+        </div>
+      ) : error ? (
+        <div className="mt-8 rounded-lg border border-subtle bg-surface">
+          <ErrorState onRetry={retry} />
+        </div>
+      ) : (
+        <>
+          <SettingsSection
+            title="Gmail"
+            description="Connect a mailbox so new customer mail lands in Review automatically. Google access is managed by Composio; message content passes through Composio to this workspace."
+            className="mt-8"
+          >
+            {composio?.available ? (
+              composio.connected ? (
                 <>
-                  {composio.connected ? (
-                    <>
-                      <p className="font-mono text-[14px] break-all text-ink">
-                        {composio.email ?? 'Connected account'}
+                  <SettingsRow
+                    label="Connection"
+                    description="The mailbox is authorised. Every new message becomes a draft for review."
+                  >
+                    <span className="flex items-center gap-2 text-[12px] text-muted">
+                      <StatusDot tone="ok" />
+                      Connected
+                    </span>
+                  </SettingsRow>
+                  <SettingsRow label="Mailbox">
+                    <span className="block max-w-full font-mono text-[13px] break-all text-ink">
+                      {composio.email ?? 'Connected account'}
+                    </span>
+                  </SettingsRow>
+                  <SettingsRow
+                    label="Watching"
+                    description={
+                      composio.watching
+                        ? 'New mail is read as it arrives.'
+                        : 'Inbox watching is not active yet. Run the connection again to finish.'
+                    }
+                  >
+                    <span className="flex items-center gap-2 text-[12px] text-muted">
+                      <StatusDot tone={composio.watching ? 'ok' : 'warn'} />
+                      {composio.watching ? 'Active' : 'Not active'}
+                    </span>
+                  </SettingsRow>
+                  {composio.trigger_error && (
+                    <SettingsRow label="Last trigger error" stacked>
+                      <p className="rounded-md border border-warn/30 bg-warn/[0.06] px-3 py-2 text-[12px] leading-5 text-ink">
+                        {composio.trigger_error}
                       </p>
-                      <p className="mt-1 text-[12px] text-muted">
-                        {composio.watching
-                          ? 'Watching for new mail. Each new message becomes a draft for review.'
-                          : 'Connected. Inbox watching is not active yet — run Gmail connection again to finish.'}
-                      </p>
-                      {composio.trigger_error && (
-                        <p className="mt-2 text-[12px] text-warn">{composio.trigger_error}</p>
-                      )}
-                    </>
-                  ) : composio.scope_missing ? (
-                    <>
-                      <p className="flex items-center gap-2 text-[14px] text-ink">
-                        <StatusDot tone="warn" />
-                        Google signed in, but Gmail access was not granted
-                      </p>
-                      <p className="mt-1 text-[14px] leading-relaxed text-muted">
-                        {composio.email ?? 'The account'} is connected for sign-in only. Google’s
-                        consent screen lists each permission with its own checkbox, and all of them
-                        start unchecked — the Gmail box has to be ticked or this app cannot read
-                        mail. Revoke and connect again.
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-[14px] text-muted">
-                      No mailbox connected. Google's consent screen appears once; no password is
-                      stored here.
-                    </p>
+                    </SettingsRow>
                   )}
-                  {notice && <p className="mt-2 text-[14px] text-ink">{notice}</p>}
+                  {notice && (
+                    <SettingsRow label="Result" stacked>
+                      <p className="text-[13px] text-ink">{notice}</p>
+                    </SettingsRow>
+                  )}
                   {actionError && (
-                    <p role="alert" className="mt-2 text-[14px] text-ink">
-                      {actionError}
-                    </p>
+                    <SettingsRow label="Something went wrong" stacked>
+                      <p role="alert" className="text-[13px] text-ink">
+                        {actionError}
+                      </p>
+                    </SettingsRow>
                   )}
-                  <div className="mt-3">
-                    {composio.connected ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => void disconnectGmail()}
-                        loading={busy}
-                      >
-                        <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
-                        Disconnect
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => void connectGmail()}
-                        loading={busy}
-                      >
-                        <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
-                        {composio.scope_missing ? 'Reconnect Gmail' : 'Connect Gmail'}
-                      </Button>
-                    )}
-                  </div>
+                  <SettingsRow
+                    label="Disconnect"
+                    description="Revokes the grant and stops new mail from arriving."
+                  >
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void disconnectGmail()}
+                      loading={busy}
+                    >
+                      <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
+                      Disconnect
+                    </Button>
+                  </SettingsRow>
                 </>
-              ) : legacyGmail ? (
-                <>
-                  <p className="text-[14px] text-muted">
-                    {gmail?.connected ? (gmail.email ?? 'Connected') : 'No account connected'}
-                  </p>
-                  {actionError && <p className="mt-2 text-[14px] text-ink">{actionError}</p>}
-                  <div className="mt-3">
+              ) : composio.scope_missing ? (
+                <SettingsRow
+                  label="Google signed in, but Gmail access was not granted"
+                  description={`${composio.email ?? 'The account'} is connected for sign-in only. Google's consent screen lists each permission with its own checkbox, and all of them start unchecked — the Gmail box has to be ticked or this app cannot read mail.`}
+                  stacked
+                >
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="primary"
                       size="sm"
-                      onClick={() => void connectLegacyGmail()}
+                      onClick={() => void connectGmail()}
                       loading={busy}
                     >
-                      Connect Gmail
+                      <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+                      Reconnect Gmail
                     </Button>
+                    {actionError && <p className="text-[12px] text-bad">{actionError}</p>}
                   </div>
-                </>
+                </SettingsRow>
               ) : (
-                <>
-                  <p className="text-[14px] text-muted">
-                    Gmail is not configured on this deployment. Forward a customer email to your
-                    address, or paste it on Review.
-                  </p>
-                  {info?.inbound_address ? (
-                    <>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <p className="font-mono text-[14px] break-all text-ink">
-                          {info.inbound_address}
-                        </p>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => void copyAddress()}
-                          aria-label="Copy forwarding address"
-                        >
-                          {copied ? (
-                            <Check size={16} strokeWidth={1.5} aria-hidden="true" />
-                          ) : (
-                            <Copy size={16} strokeWidth={1.5} aria-hidden="true" />
-                          )}
-                          {copied ? 'Copied' : 'Copy'}
-                        </Button>
-                      </div>
-                      <p className="mt-1 text-[12px] text-muted">
-                        In Gmail: Settings → Forwarding → Add a forwarding address, confirm it, then
-                        forward a message here.
-                      </p>
-                    </>
-                  ) : (
-                    <p className="mt-1 text-[12px] text-muted">
-                      Forwarding is not configured on this deployment. Paste works now.
-                    </p>
-                  )}
-                </>
-              )}
-            </Panel>
-
-            <Panel title="Account">
-              {me?.email && (
-                <p className="font-mono text-[14px] break-all text-muted">{me.email}</p>
-              )}
-              <div className="mt-3">
-                <Button variant="secondary" size="sm" onClick={() => void onSignOut()}>
-                  Log out
+                <SettingsRow
+                  label="No mailbox connected"
+                  description="Google's consent screen appears once. No password is stored here."
+                >
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void connectGmail()}
+                    loading={busy}
+                  >
+                    <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+                    Connect Gmail
+                  </Button>
+                </SettingsRow>
+              )
+            ) : legacyGmail ? (
+              <SettingsRow
+                label={gmail?.connected ? (gmail.email ?? 'Gmail connected') : 'Gmail'}
+                description={
+                  gmail?.connected
+                    ? 'Authorised through the self-hosted OAuth client.'
+                    : 'Authorised through the self-hosted OAuth client.'
+                }
+              >
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void connectLegacyGmail()}
+                  loading={busy}
+                >
+                  Connect Gmail
                 </Button>
-              </div>
-            </Panel>
-
-            {info && (
-              <Panel title="Deployment">
-                <dl className="grid grid-cols-[140px_1fr] gap-y-1.5 text-[12px]">
-                  <dt className="text-muted">Mode</dt>
-                  <dd className="text-body">{info.demo_mode ? 'Demo (mock data)' : 'Live'}</dd>
-                  <dt className="text-muted">Model</dt>
-                  <dd className="font-mono break-all text-body">{info.model}</dd>
-                  <dt className="text-muted">Knowledge</dt>
-                  <dd className="text-body">
-                    {info.vector_rag_available ? 'Vector search' : 'Keyword search'}
-                  </dd>
-                  <dt className="text-muted">Version</dt>
-                  <dd className="font-mono text-body">{info.version}</dd>
-                </dl>
-              </Panel>
+              </SettingsRow>
+            ) : (
+              <SettingsRow
+                label="Gmail is not configured on this deployment"
+                description="Forward a customer email to your address, or paste it on Review. Both use the same workflow."
+              />
             )}
-          </div>
-        )}
-      </div>
+
+            {actionError && composio?.connected && (
+              <SettingsRow label="Last action" stacked>
+                <p role="alert" className="text-[13px] text-ink">
+                  {actionError}
+                </p>
+              </SettingsRow>
+            )}
+            {notice && composio?.connected && (
+              <SettingsRow label="Result" stacked>
+                <p className="text-[13px] text-ink">{notice}</p>
+              </SettingsRow>
+            )}
+          </SettingsSection>
+
+          {info?.inbound_address && (
+            <SettingsSection
+              title="Forwarding"
+              description="Forward a customer message here when Gmail is not connected."
+            >
+              <SettingsRow
+                label="Inbound address"
+                description="In Gmail: Settings → Forwarding → Add a forwarding address, confirm it, then forward a message here."
+              >
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="max-w-[260px] font-mono text-[13px] break-all text-ink">
+                    {info.inbound_address}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void copyAddress()}
+                    aria-label="Copy forwarding address"
+                  >
+                    {copied ? (
+                      <Check size={16} strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Copy size={16} strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                    {copied ? 'Copied' : 'Copy'}
+                  </Button>
+                </span>
+              </SettingsRow>
+            </SettingsSection>
+          )}
+
+          <SettingsSection title="Account">
+            <SettingsRow
+              label="Email"
+              description={me?.authenticated ? 'Verified by Supabase Auth.' : 'Local workspace.'}
+            >
+              <span className="block max-w-full font-mono text-[13px] break-all text-muted">
+                {me?.email ?? '—'}
+              </span>
+            </SettingsRow>
+            <SettingsRow
+              label="Session"
+              description="Signing out returns you to the public page."
+            >
+              <Button variant="secondary" size="sm" onClick={() => void onSignOut()}>
+                Log out
+              </Button>
+            </SettingsRow>
+          </SettingsSection>
+
+          {info && (
+            <SettingsSection
+              title="Deployment"
+              description="Read-only values reported by the API."
+            >
+              <SettingsRow label="Mode">
+                <span className="text-[13px] text-body">
+                  {info.demo_mode ? 'Demo (mock data)' : 'Live'}
+                </span>
+              </SettingsRow>
+              <SettingsRow label="Model">
+                <span className="block max-w-full font-mono text-[13px] break-all text-body">
+                  {info.model}
+                </span>
+              </SettingsRow>
+              <SettingsRow label="Knowledge">
+                <span className="text-[13px] text-body">
+                  {info.vector_rag_available ? 'Vector search' : 'Keyword search'}
+                </span>
+              </SettingsRow>
+              <SettingsRow label="Version">
+                <span className="font-mono text-[13px] text-body">{info.version}</span>
+              </SettingsRow>
+            </SettingsSection>
+          )}
+        </>
+      )}
     </div>
   );
 }

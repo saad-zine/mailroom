@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type KbDoc } from '../lib/api';
+import { BookOpen, FileText, RefreshCw, Upload } from 'lucide-react';
+import { api, type KbDoc, type SettingsInfo } from '../lib/api';
 import {
   Button,
+  Card,
   EmptyState,
   ErrorState,
   Menu,
   Modal,
   PageHeader,
   SkeletonRows,
+  StatTile,
   StatusDot,
   Toast,
 } from '../components/ui';
@@ -20,6 +23,7 @@ function addedDate(iso: string): string {
 
 export function KnowledgeBase() {
   const [docs, setDocs] = useState<KbDoc[]>([]);
+  const [info, setInfo] = useState<SettingsInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -47,8 +51,9 @@ export function KnowledgeBase() {
 
   const load = useCallback(async () => {
     try {
-      const res = await api.listKb();
+      const [res, settings] = await Promise.all([api.listKb(), api.settings().catch(() => null)]);
       setDocs(res.docs);
+      if (settings) setInfo(settings);
       setError(null);
     } catch {
       setError("Can't reach the server.");
@@ -153,36 +158,84 @@ export function KnowledgeBase() {
     }
   };
 
+  const chunks = docs.reduce((sum, doc) => sum + doc.chunks, 0);
+
   return (
-    <div className="min-h-full">
-      <div className="mx-auto w-full max-w-[760px] px-4 py-6 lg:px-8 lg:py-8">
-        <PageHeader
-          title="Knowledge"
-          description="Documents Mailroom uses to answer. Every draft cites them."
-          actions={
-            <>
-              <Button variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
-                Add document
-              </Button>
-              <Menu
-                label="Knowledge actions"
-                items={[{ label: 'Re-index all', onSelect: () => void reindex() }]}
-              />
-            </>
-          }
+    <div className="mx-auto w-full max-w-[1180px] px-4 py-6 lg:px-8 lg:py-8">
+      <PageHeader
+        title="Knowledge"
+        description="Documents your drafts can cite. Every source is listed with the reply."
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void reindex()}
+              loading={reindexing}
+            >
+              <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
+              Re-index
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setDialogOpen(true)}>
+              Add document
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <StatTile
+          icon={<FileText size={18} strokeWidth={1.5} />}
+          label="Documents"
+          value={loading ? '—' : docs.length}
+          hint="Plain text and Markdown"
         />
+        <StatTile
+          icon={<BookOpen size={18} strokeWidth={1.5} />}
+          label="Chunks"
+          value={loading ? '—' : chunks}
+          hint="Retrievable passages"
+        />
+        <StatTile
+          icon={<RefreshCw size={18} strokeWidth={1.5} />}
+          label="Search"
+          value={
+            loading
+              ? '—'
+              : info
+                ? info.vector_rag_available
+                  ? 'Vector'
+                  : 'Keyword'
+                : 'Unknown'
+          }
+          hint={reindexing ? 'Re-indexing…' : 'How drafts retrieve sources'}
+        />
+      </div>
 
-        {reindexing && <p className="mt-4 text-[12px] text-muted">Re-indexing…</p>}
+      <section className="mt-9">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[16px] leading-6 font-medium text-ink">Documents</h2>
+            <p className="text-[13px] text-muted">
+              {loading ? 'Loading…' : `${docs.length} ${docs.length === 1 ? 'document' : 'documents'}`}
+              {reindexing ? ' · Re-indexing…' : ''}
+            </p>
+          </div>
+          <p className="hidden text-[12px] text-faint sm:block">
+            Drop a .txt or .md file anywhere to add it.
+          </p>
+        </div>
 
-        <div className="mt-6 border-t border-subtle">
+        <Card className="mt-3 overflow-hidden">
           {loading ? (
-            <SkeletonRows />
+            <SkeletonRows rows={4} />
           ) : error && docs.length === 0 ? (
             <ErrorState onRetry={retry} />
           ) : docs.length === 0 && !uploading ? (
             <EmptyState
+              icon={<BookOpen size={20} strokeWidth={1.5} />}
               title="No documents yet."
-              body="Add FAQs, policies or product guides so drafts can cite them."
+              body="Add FAQs, policies, or product guides so drafts can cite them."
               action={
                 <Button variant="secondary" size="sm" onClick={() => setDialogOpen(true)}>
                   Add document
@@ -190,63 +243,104 @@ export function KnowledgeBase() {
               }
             />
           ) : (
-            <ul>
-              {uploadingName && (
-                <li className="flex h-12 items-center gap-3 border-b border-subtle">
-                  <span className="min-w-0 flex-1 truncate text-[16px] leading-5 font-medium text-ink">
-                    {uploadingName}
-                  </span>
-                  <span className="flex items-center gap-2 text-[12px] text-muted">
-                    <StatusDot tone="warn" />
-                    Indexing…
-                  </span>
-                </li>
-              )}
-              {docs.map((doc) => (
-                <li
-                  key={doc.id}
-                  className="flex h-12 items-center gap-3 border-b border-subtle"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] leading-5 font-medium text-ink">
-                      {doc.name}
-                    </span>
-                    <span className="block text-[12px] leading-4 text-muted">
-                      {doc.chunks} {doc.chunks === 1 ? 'chunk' : 'chunks'} · Added{' '}
+            <table className="w-full table-fixed border-collapse text-left">
+              <thead>
+                <tr className="border-b border-subtle bg-wash/60 text-[11px] font-medium tracking-[0.06em] text-muted uppercase">
+                  <th className="px-4 py-2 font-medium">Document</th>
+                  <th className="hidden w-[110px] px-4 py-2 font-medium sm:table-cell">Chunks</th>
+                  <th className="hidden w-[110px] px-4 py-2 font-medium md:table-cell">Added</th>
+                  <th className="w-[120px] px-4 py-2 font-medium">Status</th>
+                  <th className="w-[52px] px-2 py-2">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-subtle">
+                {uploadingName && (
+                  <tr className="h-12 text-[13px]">
+                    <td className="px-4">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <FileText
+                          size={16}
+                          strokeWidth={1.5}
+                          className="shrink-0 text-faint"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate font-medium text-ink">{uploadingName}</span>
+                      </span>
+                    </td>
+                    <td className="hidden px-4 text-muted sm:table-cell">—</td>
+                    <td className="hidden px-4 text-muted md:table-cell">—</td>
+                    <td className="px-4">
+                      <span className="flex items-center gap-2 text-[12px] text-muted">
+                        <StatusDot tone="warn" />
+                        Indexing…
+                      </span>
+                    </td>
+                    <td />
+                  </tr>
+                )}
+                {docs.map((doc) => (
+                  <tr key={doc.id} className="h-12 text-[13px]">
+                    <td className="px-4">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <FileText
+                          size={16}
+                          strokeWidth={1.5}
+                          className="shrink-0 text-faint"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate font-medium text-ink">{doc.name}</span>
+                      </span>
+                    </td>
+                    <td className="hidden px-4 text-muted sm:table-cell">{doc.chunks}</td>
+                    <td className="hidden px-4 text-muted md:table-cell">
                       {addedDate(doc.created_at)}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2 text-[12px] text-muted">
-                    <StatusDot tone="ok" />
-                    Indexed
-                  </span>
-                  <Menu
-                    label={`Actions for ${doc.name}`}
-                    items={[
-                      {
-                        label: 'Remove',
-                        onSelect: () => void remove(doc),
-                      },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
+                    </td>
+                    <td className="px-4">
+                      <span className="flex items-center gap-2 text-[12px] text-muted">
+                        <StatusDot tone={deletingId === doc.id ? 'warn' : 'ok'} />
+                        {deletingId === doc.id ? 'Removing…' : 'Indexed'}
+                      </span>
+                    </td>
+                    <td className="px-2">
+                      <div className="flex justify-end">
+                        <Menu
+                          label={`Actions for ${doc.name}`}
+                          items={[
+                            {
+                              label: 'Remove',
+                              danger: true,
+                              onSelect: () => void remove(doc),
+                            },
+                          ]}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-        </div>
-
-        {deletingId && <p className="mt-3 text-[12px] text-muted">Removing…</p>}
-      </div>
+        </Card>
+      </section>
 
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center border-2 border-dashed border-white/40 bg-canvas/80">
-          <p className="text-[16px] text-ink">Drop to add</p>
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center border-2 border-dashed border-azure/50 bg-white/70">
+          <p className="rounded-lg border border-azure-line bg-surface px-4 py-2 text-[14px] font-medium text-ink shadow-pop">
+            Drop to add
+          </p>
         </div>
       )}
 
       {dialogOpen && (
-        <Modal title="Add document" onClose={() => setDialogOpen(false)}>
-          <p className="text-[14px] text-muted">Plain text (.txt) or Markdown (.md).</p>
+        <Modal
+          title="Add document"
+          description="Plain text (.txt) or Markdown (.md)."
+          onClose={() => {
+            if (!uploading) setDialogOpen(false);
+          }}
+        >
           <input
             ref={fileRef}
             type="file"
@@ -254,16 +348,21 @@ export function KnowledgeBase() {
             className="hidden"
             onChange={(event) => void onFile(event.target.files?.[0])}
           />
-          <div className="mt-4">
-            <Button
-              variant="primary"
-              size="sm"
-              loading={uploading}
-              onClick={() => fileRef.current?.click()}
-            >
-              Choose file
-            </Button>
-          </div>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="flex w-full cursor-pointer flex-col items-center rounded-lg border border-dashed border-border-strong bg-wash/40 px-4 py-9 text-center transition-colors duration-150 hover:border-azure/50 hover:bg-azure-soft/50 focus-visible:ring-2 focus-visible:ring-azure/30 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+          >
+            <Upload size={20} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
+            <span className="mt-2 text-[13px] font-medium text-ink">
+              {uploading ? `Indexing ${uploadingName ?? 'file'}…` : 'Choose a file'}
+            </span>
+            <span className="mt-0.5 text-[12px] text-muted">Up to the model's context limit</span>
+          </button>
+          <p className="mt-3 text-[12px] leading-5 text-muted">
+            The document is chunked and stored in your workspace. It never leaves the account.
+          </p>
         </Modal>
       )}
 
