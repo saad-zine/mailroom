@@ -233,6 +233,36 @@ def _account_display_name(payload: dict) -> str | None:
     return None
 
 
+# Google's granular consent lets a user approve the sign-in scopes while
+# leaving each Gmail permission unchecked. The connection then reports ACTIVE
+# while carrying no mailbox access at all (verified 2026-12-08: granted scope
+# was only userinfo.email/profile/openid, and trigger creation failed with
+# ACCESS_TOKEN_SCOPE_INSUFFICIENT). "Connected" must mean "can read mail".
+GMAIL_SCOPE = "https://mail.google.com/"
+GMAIL_READ_SCOPES = (GMAIL_SCOPE, "https://www.googleapis.com/auth/gmail.readonly")
+
+
+def granted_scopes(payload: dict) -> list[str]:
+    state = payload.get("state") or {}
+    val = state.get("val") or {}
+    scope = val.get("scope") or ""
+    if isinstance(scope, list):
+        return [str(part) for part in scope]
+    return str(scope).split()
+
+
+def has_mail_access(payload: dict) -> bool:
+    """True only when the grant actually includes read access to Gmail."""
+    granted = granted_scopes(payload)
+    return any(scope in granted for scope in GMAIL_READ_SCOPES)
+
+
+def access_missing(payload: dict) -> bool:
+    """Connected, but without mailbox access: the user skipped the Gmail box."""
+    scopes = granted_scopes(payload)
+    return bool(scopes) and not has_mail_access(payload)
+
+
 def connect_link(workspace: str, callback_url: str) -> dict:
     """Create a Composio Connect Link for this workspace's Gmail."""
     payload = _request("POST", "/connected_accounts/link", json={
@@ -265,9 +295,16 @@ def refresh_status(workspace: str) -> dict:
                 "status": row["status"]}
     status = payload.get("status") or row["status"]
     email = _account_display_name(payload) or row["email_address"] or None
+    # ACTIVE is not enough: without the Gmail scope the account cannot read a
+    # single message, so it is not "connected" for our purposes.
+    missing = access_missing(payload)
+    connected = status == "ACTIVE" and not missing
     if status != row["status"] or email != (row["email_address"] or None):
         save_connection(workspace, row["connected_account_id"], email, status)
-    return {"connected": status == "ACTIVE", "email": email, "status": status}
+    return {"connected": connected, "email": email,
+            "status": "MISSING_GMAIL_SCOPE" if missing else status,
+            "scope_missing": missing,
+            "granted_scopes": granted_scopes(payload)}
 
 
 def disconnect(workspace: str) -> None:
@@ -300,6 +337,14 @@ def create_draft(workspace: str, email: dict, body: str) -> str | None:
     """Create a reply draft in the user's Gmail. Returns the draft id."""
     if not configured() or settings.mode != "live":
         return None
+    row = connection(workspace)
+    if not row:
+        return None
+    payload = account_status(row["connected_account_id"])
+    if access_missing(payload):
+        raise RuntimeError(
+            "Gmail was connected without the Gmail permission. Reconnect and "
+            "tick the Gmail checkbox on Google's consent screen.")
     arguments: dict = {"body": body, "is_html": False}
     recipient = (email.get("sender") or "").strip()
     if "@" in recipient:

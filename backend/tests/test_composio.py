@@ -133,3 +133,78 @@ def test_connection_maps_back_to_workspace(composio_secret):
 def test_forward_store_rejects_empty_message():
     assert inbound.store_forward("local", "", "s", "b", "forward") is None
     assert inbound.store_forward("local", "a@b.c", "s", "  ", "forward") is None
+
+
+# --- Gmail scope check -------------------------------------------------------
+# Google's granular consent starts every Gmail checkbox unchecked. An account
+# can therefore be ACTIVE with no mailbox access; it must not read as connected.
+
+def _account(scopes: str, status: str = "ACTIVE") -> dict:
+    return {"status": status,
+            "state": {"val": {"scope": scopes,
+                              "displayName": "owner@example.com"}}}
+
+
+def test_sign_in_scopes_alone_are_not_gmail_access():
+    account = _account("openid https://www.googleapis.com/auth/userinfo.email "
+                       "https://www.googleapis.com/auth/userinfo.profile")
+    assert composio_client.access_missing(account) is True
+    assert composio_client.has_mail_access(account) is False
+
+
+def test_mail_google_com_counts_as_access():
+    account = _account("openid https://mail.google.com/")
+    assert composio_client.has_mail_access(account) is True
+    assert composio_client.access_missing(account) is False
+
+
+def test_gmail_readonly_counts_as_access():
+    account = _account("https://www.googleapis.com/auth/gmail.readonly")
+    assert composio_client.has_mail_access(account) is True
+
+
+def test_gmail_modify_alone_is_not_enough_to_read():
+    # gmail.modify is not the scope we ask for; treat it as unverified rather
+    # than assuming it implies read access.
+    account = _account("https://www.googleapis.com/auth/gmail.modify")
+    assert composio_client.access_missing(account) is True
+
+
+def test_scope_list_form_is_understood():
+    account = {"status": "ACTIVE",
+               "state": {"val": {"scope": ["https://mail.google.com/"]}}}
+    assert composio_client.has_mail_access(account) is True
+
+
+def test_no_scopes_reported_is_not_a_missing_scope_claim():
+    # If Composio does not report scopes we cannot assert they are missing;
+    # the trigger attempt is what will fail, not this check.
+    account = {"status": "ACTIVE", "state": {"val": {}}}
+    assert composio_client.access_missing(account) is False
+
+
+def test_status_reports_missing_scope_as_not_connected(monkeypatch):
+    workspace = "ws-scope-test"
+    composio_client.save_connection(workspace, "ca_scope_1", "owner@example.com")
+    monkeypatch.setattr(
+        composio_client, "account_status",
+        lambda account_id: _account(
+            "openid https://www.googleapis.com/auth/userinfo.email"))
+    refreshed = composio_client.refresh_status(workspace)
+    assert refreshed["connected"] is False
+    assert refreshed["status"] == "MISSING_GMAIL_SCOPE"
+    assert refreshed["scope_missing"] is True
+    composio_client.clear(workspace)
+
+
+def test_status_is_connected_with_mail_scope(monkeypatch):
+    workspace = "ws-scope-test-2"
+    composio_client.save_connection(workspace, "ca_scope_2", "owner@example.com")
+    monkeypatch.setattr(
+        composio_client, "account_status",
+        lambda account_id: _account("openid https://mail.google.com/"))
+    refreshed = composio_client.refresh_status(workspace)
+    assert refreshed["connected"] is True
+    assert refreshed["scope_missing"] is False
+    assert refreshed["email"] == "owner@example.com"
+    composio_client.clear(workspace)

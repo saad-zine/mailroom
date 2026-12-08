@@ -166,6 +166,7 @@ def composio_status(workspace: str = Depends(current_workspace)):
     refreshed = composio_client.refresh_status(workspace)
     return {"available": True, "connected": refreshed["connected"],
             "email": refreshed["email"], "status": refreshed["status"],
+            "scope_missing": refreshed.get("scope_missing", False),
             "watching": bool(row.get("trigger_id")) and refreshed["connected"],
             "trigger_error": row.get("trigger_error")}
 

@@ -112,6 +112,7 @@ export interface ComposioStatus {
   connected: boolean;
   email: string | null;
   status?: string | null;
+  scope_missing?: boolean;
   watching?: boolean;
   trigger_error?: string | null;
 }

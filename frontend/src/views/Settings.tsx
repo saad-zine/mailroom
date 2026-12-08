@@ -206,6 +206,19 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
                         <p className="mt-2 text-[12px] text-warn">{composio.trigger_error}</p>
                       )}
                     </>
+                  ) : composio.scope_missing ? (
+                    <>
+                      <p className="flex items-center gap-2 text-[14px] text-ink">
+                        <StatusDot tone="warn" />
+                        Google signed in, but Gmail access was not granted
+                      </p>
+                      <p className="mt-1 text-[14px] leading-relaxed text-muted">
+                        {composio.email ?? 'The account'} is connected for sign-in only. Google’s
+                        consent screen lists each permission with its own checkbox, and all of them
+                        start unchecked — the Gmail box has to be ticked or this app cannot read
+                        mail. Revoke and connect again.
+                      </p>
+                    </>
                   ) : (
                     <p className="text-[14px] text-muted">
                       No mailbox connected. Google's consent screen appears once; no password is
@@ -237,7 +250,7 @@ export function Settings({ onSignOut }: { onSignOut: () => void | Promise<void> 
                         loading={busy}
                       >
                         <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
-                        Connect Gmail
+                        {composio.scope_missing ? 'Reconnect Gmail' : 'Connect Gmail'}
                       </Button>
                     )}
                   </div>
