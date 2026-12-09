@@ -16,13 +16,13 @@
 
 ## What it does
 
-- **Inbox monitoring** — Mailroom polls the inbox for unanswered threads and processes each one through the agent workflow. No Gmail yet? **Add email** pastes a customer message into the same queue.
+- **Inbox monitoring** — Mailroom watches a connected inbox (Composio's new-mail trigger for hosted accounts; Gmail polling/push for a self-host) and processes each message through the agent workflow. No Gmail yet? **Add email** pastes a customer message into the same queue.
 - **Categorization** — every email is classified as a product enquiry, a customer complaint, customer feedback, or unrelated. Unrelated mail is skipped, never answered.
 - **RAG answers** — for product questions, the agent designs retrieval queries, pulls answers from the team's knowledge base (their own documents), and grounds the draft in what the docs actually say.
 - **Drafting + proofreading** — a writer agent drafts the reply; a proofreader agent checks tone, clarity, and factual grounding, and sends the draft back for a rewrite (up to 3 trials) if it isn't good enough.
 - **The approval gate** — every draft lands in a queue where a human approves, edits, or rejects it. Approving in live mode creates the Gmail draft; rejecting blocks that draft forever — a rejected draft can never be sent. This is the whole point: the AI does the work, the human stays in charge.
 - **Knowledge base** — upload the team's documents (`.txt`, `.md`), re-index, and the RAG answers update. In demo mode it is seeded with a small shop's documents (delivery, returns, products, payment, care, contact); a live workspace starts empty and only shows what the user uploads.
-- **Dashboard** — volume by category, drafts pending, approval rate, and response time, plus the full email history.
+- **Dashboard** — drafts pending, approval rate, knowledge size, the review queue, and recent activity, plus the full email history.
 
 ## How it works
 
@@ -35,9 +35,9 @@ writer → proofreader → sendable? → queue for human approval (or rewrite, m
 ```
 
 - **State** is a typed `GraphState` (emails, current email, category, draft, RAG queries, retrieved docs, writer messages, sendable flag, trials).
-- **Durability** — the graph is compiled with a `SqliteSaver` checkpointer, one thread per run, so a run's state survives a restart and can be inspected afterwards.
+- **Durability** — local/self-host runs use a `SqliteSaver` checkpointer, one thread per run, so the graph state can be inspected afterwards. On Vercel the checkpointer lives in `/tmp` for the invocation; the database is the durable record.
 - **The graph never sends anything.** Its "send" node only marks a draft ready; the draft is persisted to the approval queue, and a Gmail draft is created only when a human approves it (live mode).
-- **Live by default, demo only on request.** Mailroom runs the real workflow out of the box: Groq LLM agents, real Gmail, real RAG (Chroma vector store with Gemini embeddings, or the keyword retriever over your real knowledge base when no Google key is set). It needs a `GROQ_API_KEY` — without one the app starts but refuses to run, and tells you exactly what to set. Nothing is faked. Set `MAILROOM_MODE=mock` only if you explicitly want the demo: a seeded fake inbox (8 realistic support emails across all 4 categories, French/English), a rule-based categorizer, and template drafts. All demo data is labelled as such in the API and the UI.
+- **Live by default, demo only on request.** Mailroom runs the real workflow out of the box: Groq LLM agents, real Gmail, and real RAG (local/self-host can use the Chroma vector store with Gemini embeddings; the serverless bundle uses the keyword retriever over the real knowledge base). It needs a `GROQ_API_KEY` — without one the app starts but refuses to run, and tells you exactly what to set. Nothing is faked. Set `MAILROOM_MODE=mock` only if you explicitly want the demo: a seeded fake inbox (8 realistic support emails across all 4 categories, French/English), a rule-based categorizer, and template drafts. All demo data is labelled as such in the API and the UI.
 
 ## Run it locally
 
@@ -56,7 +56,7 @@ npm install
 npm run dev            # http://localhost:5173
 ```
 
-Try it: set `GROQ_API_KEY` in `backend/.env`, upload a `.txt` file in the **Knowledge base**, then click **Add email** on Review and paste a customer message — it joins the queue and the real workflow drafts a reply from your documents. With Gmail connected, **Sync now** processes the real inbox instead. Then approve one draft, reject another with a reason, and see the decided states stick.
+Try it: set `GROQ_API_KEY` in `backend/.env`, upload a `.txt` file in the **Knowledge base**, then click **Add email** on Review and paste a customer message — it joins the queue and the real workflow drafts a reply from your documents. With Gmail connected in Settings, new mail arrives automatically; **Process queue** drains anything waiting. Then approve one draft, reject another with a reason, and see the decided states stick.
 
 Public intake without Google scopes: forward a customer email to
 `<token>@INBOUND_DOMAIN` (shown in Settings) and it enters the same queue.
@@ -77,27 +77,34 @@ Want the demo instead? Set `MAILROOM_MODE=mock` in `backend/.env` — that seeds
 
 Everything is configured for Vercel — static frontend, Python serverless API, a Supabase Postgres database, and a daily cron that polls the inbox. The deploy itself is a 2-minute import; it cannot be done from this repo alone because it needs a Vercel account (and a free Supabase project).
 
-How it works on serverless, honestly: a Vercel function has no persistent process, so runs do **not** use a background thread (one would be frozen mid-run when the response returns). Instead each run executes **synchronously inside the invocation** — the cron (or your Run now click) waits for the workflow to finish — and the database lives on Supabase, not on the ephemeral filesystem. With Fluid compute a Hobby function gets up to 300 seconds; a run processes at most 10 emails and stops at 20,000 Groq tokens (about three to five live emails), so one click cannot burn a free day's allowance.
+How it works on serverless, honestly: a Vercel function has no persistent process, so runs do **not** use a background thread (one would be frozen mid-run when the response returns). Instead each run executes **synchronously inside the invocation** — the cron (or your Process queue click) waits for the workflow to finish — and the database lives on Supabase, not on the ephemeral filesystem. With Fluid compute a Hobby function gets up to 300 seconds; a run processes at most 10 emails and stops at 20,000 Groq tokens (about three to five live emails), so one click cannot burn a free day's allowance.
 
-1. Create a free project at [supabase.com](https://supabase.com) and copy its **Transaction pooler** connection string (Connect → Transaction pooler, port 6543). Do not use the direct connection: it is IPv6-only without the paid IPv4 add-on, so serverless functions cannot reach it. The app disables prepared statements for `:6543`, as transaction pooling requires.
-2. Push this repo to GitHub, then in the [Vercel dashboard](https://vercel.com/new): **Add New → Project → Import** the repo.
-3. Leave the **Root Directory** at the repo root. Vercel reads `vercel.json`: it builds the frontend (`frontend/dist`) and serves the API from `api/index.py`.
-4. Set these environment variables in the project settings:
+1. Create a free project at [supabase.com](https://supabase.com). Copy the **Transaction pooler** connection string (Connect → Transaction pooler, port 6543). Do not use the direct connection: it is IPv6-only without the paid IPv4 add-on, so serverless functions cannot reach it. The app disables prepared statements for `:6543`, as transaction pooling requires.
+2. In **Authentication → URL Configuration**, set the Site URL to your deployment and add `https://<your-domain>/app` to the redirect allow-list (Google sign-in returns there). Enable the Google provider under **Authentication → Providers** if you want one-click sign-in.
+3. Push this repo to GitHub, then in the [Vercel dashboard](https://vercel.com/new): **Add New → Project → Import** the repo.
+4. Leave the **Root Directory** at the repo root. Vercel reads `vercel.json`: it builds the frontend (`frontend/dist`) and serves the API from `api/index.py`.
+5. Set these environment variables in the project settings:
    - `GROQ_API_KEY` (**required** — the live workflow needs it; without it the app refuses to run and tells you so)
    - `DATABASE_URL` (**required on Vercel** — your Supabase transaction pooler URI, port 6543; without it the database resets on every cold start)
-   - `GOOGLE_API_KEY` (optional — Gemini embeddings for vector RAG; without it, keyword retrieval over your real KB is used)
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (**required for accounts** — the backend verifies Supabase tokens and the frontend signs users in)
+   - `APP_URL=https://<your-domain>` (**required** — Composio and Gmail callbacks return here)
+   - `COMPOSIO_API_KEY` (**required for hosted Gmail** — see below)
+   - `COMPOSIO_WEBHOOK_SECRET` (set after registering the webhook, below)
+   - `CRON_SECRET` (a long random string; Vercel sends it to the cron endpoints)
+   - `MAILROOM_TOKEN_KEY` (Fernet key for the legacy self-host Gmail path; generate with the command in `PRODUCTION_SETUP.md`)
    - `MAILROOM_MODE=live` (default; set `mock` only for the explicit demo)
-   - `GMAIL_CREDENTIALS_JSON` and `GMAIL_TOKEN_JSON` (for real Gmail sync — see below)
-5. Deploy. The cron in `vercel.json` polls the inbox once a day at 09:00 UTC. **Run now** in the UI runs a synchronous sweep on demand.
+   - `GOOGLE_API_KEY` (optional; there is no Chroma store in the serverless bundle, so production uses keyword retrieval over the real KB regardless)
+6. Deploy. `vercel.json` schedules two jobs: `/api/cron/poll` at 09:00 UTC and `/api/cron/renew-watches` at 09:30 UTC. **Process queue** in Review runs a synchronous sweep on demand.
 
-**Gmail on Vercel.** There is no filesystem to upload `credentials.json` / `token.json` to, so pass their *contents* as env vars (base64 or raw JSON). Run Mailroom locally once with your Gmail connected, then:
+**Gmail on Vercel.** Hosted users connect Gmail from **Settings → Gmail**: the browser goes to Composio's managed OAuth consent, and new mail arrives through the signed `/api/webhooks/composio` webhook. Message content passes through Composio; this server never stores a Google refresh token, and Drafts are still created only after a human approves. After the first deploy, register the webhook once:
+
 ```bash
-base64 -w0 backend/credentials.json   # → GMAIL_CREDENTIALS_JSON
-base64 -w0 backend/token.json         # → GMAIL_TOKEN_JSON
+python backend/scripts/setup_composio_webhook.py https://<your-domain>
 ```
-The token is a testing-mode OAuth token: it expires after 7 days, so re-authorize locally and refresh `GMAIL_TOKEN_JSON` weekly.
 
-Free-tier notes: the Hobby plan allows one cron job, once per day, firing anywhere within the scheduled hour, with no retry on failure — more frequent polling needs Pro (or a free external cron pinging `/api/cron/poll`). Runs are synchronous inside a 300-second function limit, processing at most 10 emails per run.
+Store the printed secret as `COMPOSIO_WEBHOOK_SECRET` and redeploy. The legacy `credentials.json` / `token.json` path is self-host/personal use only; it is not needed for hosted accounts.
+
+Free-tier notes: the Hobby plan allows two cron jobs, once per day each, firing anywhere within the scheduled hour, with no retry on failure — more frequent polling needs Pro (or a free external cron pinging `/api/cron/poll`). Runs are synchronous inside a 300-second function limit, processing at most 10 emails per run. Supabase's built-in auth mailer is limited and cannot be renamed; add SMTP before inviting users, or confirm them manually in the dashboard.
 
 ## Environment variables
 
@@ -107,11 +114,18 @@ See `backend/.env.example` for the full list. The important ones:
 |---|---|---|
 | `GROQ_API_KEY` | Groq (gpt-oss-20b) for the live workflow | **Yes** — without it the app refuses to run |
 | `DATABASE_URL` | Supabase **transaction pooler** URI (port 6543) — SQLite locally when unset | **Yes on Vercel** — without it the database resets on cold start |
-| `GOOGLE_API_KEY` | Gemini embeddings for RAG | No — keyword retrieval over the real KB is used |
+| `SUPABASE_URL` / `SUPABASE_ANON_KEY` | Token verification and the frontend's Supabase client | **Yes for hosted accounts** |
+| `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Build-time Supabase config for the frontend | **Yes for hosted accounts** |
+| `APP_URL` | Public deployment URL used by Composio/Gmail callbacks | **Yes on Vercel** |
+| `COMPOSIO_API_KEY` | Managed Gmail OAuth + new-mail triggers | **Yes for hosted Gmail** |
+| `COMPOSIO_WEBHOOK_SECRET` | Verifies `/api/webhooks/composio` | **Yes for hosted Gmail** |
+| `CRON_SECRET` | Bearer secret for the Vercel cron endpoints | **Yes on Vercel** |
+| `MAILROOM_TOKEN_KEY` | Fernet key for legacy self-host Gmail refresh tokens | Only for the legacy Gmail path |
+| `GOOGLE_API_KEY` | Gemini embeddings for vector RAG | No — keyword retrieval over the real KB is used |
 | `MAILROOM_MODE` | `live` (default) or `mock` (explicit demo only) | No |
 | `MAILROOM_DB_PATH` | SQLite file location (local dev only) | No (default `backend/mailroom.db`) |
-| `GMAIL_CREDENTIALS_PATH` | Path to a Google OAuth `credentials.json` (local) | No — Gmail stays disconnected without it |
-| `GMAIL_CREDENTIALS_JSON` / `GMAIL_TOKEN_JSON` | Gmail OAuth file contents, base64 or raw JSON (Vercel) | No — Gmail stays disconnected without them |
+| `GMAIL_CREDENTIALS_PATH` | Path to a Google OAuth `credentials.json` (self-host only) | No — Gmail stays disconnected without it |
+| `GMAIL_CREDENTIALS_JSON` / `GMAIL_TOKEN_JSON` | Legacy Gmail OAuth file contents, base64 or raw JSON (self-host only) | No |
 
 Never commit a `.env`, a `credentials.json`, or a `token.json`. They are gitignored.
 
@@ -130,7 +144,7 @@ Full contract in the OpenAPI docs at `/docs` when the backend runs. Highlights:
 | `POST /api/drafts/{id}/approve` | Approve (creates the Gmail draft in live mode); second decision → 409 |
 | `POST /api/drafts/{id}/reject` | Reject with a reason; a rejected draft can never be approved |
 | `GET/POST /api/kb` | Knowledge-base docs + upload (`.txt`, `.md`) |
-| `POST /api/kb/reindex` | Rebuild the index from all docs |
+| `POST /api/kb/reindex` | Rebuild this workspace's index from its stored documents |
 | `GET /api/stats` | Volume by category, pending drafts, approval rate |
 | `GET /api/cron/poll` | Cron entry point (same as starting a run) |
 
@@ -138,13 +152,11 @@ Full contract in the OpenAPI docs at `/docs` when the backend runs. Highlights:
 
 ```bash
 cd backend && .venv/bin/python -m pytest tests/ -q
-# 15 passed: categorize routing (all 4 categories), mock run end to end,
-# approve + second-approve 409, reject blocks approve 409, KB upload +
-# retrieval + delete, draft edit, health 200, stats shape, paste intake
-# (validation + same workflow) — plus live-mode honesty: no-key health
-# reports the missing GROQ_API_KEY, runs are refused with 503, live mode
-# never seeds fake mail, and a node with no LLM chain raises a clear
-# setup error instead of faking a draft
+# 46 passed: categorize routing, mock run end to end, approval rules
+# (second approve 409, rejected can never be approved), KB upload +
+# retrieval + delete + workspace-isolated re-index, draft edit, health,
+# stats, paste intake, forward intake, Composio webhook signatures and
+# scope handling, and live-mode honesty (no key -> 503, no fake mail).
 ```
 
 ## Auth email branding (free)

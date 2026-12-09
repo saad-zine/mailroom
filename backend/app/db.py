@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS kb_docs(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT,
     chunks INTEGER DEFAULT 0,
+    content TEXT,
     created_at TEXT
 );
 CREATE TABLE IF NOT EXISTS kb_chunks(
@@ -355,7 +356,12 @@ TENANT_COLUMNS = {
     ],
     "drafts": [("workspace_id", "TEXT DEFAULT 'local'")],
     "decisions": [("workspace_id", "TEXT DEFAULT 'local'")],
-    "kb_docs": [("workspace_id", "TEXT DEFAULT 'local'")],
+    "kb_docs": [
+        ("workspace_id", "TEXT DEFAULT 'local'"),
+        # Original text, so Re-index can rebuild chunks from the database
+        # instead of the filesystem (read-only on Vercel).
+        ("content", "TEXT"),
+    ],
     "kb_chunks": [("workspace_id", "TEXT DEFAULT 'local'")],
     "runs": [("workspace_id", "TEXT DEFAULT 'local'")],
     "run_steps": [("workspace_id", "TEXT DEFAULT 'local'")],

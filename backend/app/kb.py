@@ -52,27 +52,30 @@ def chunk_text(text: str, chunk_size: int = CHUNK_SIZE,
     return chunks
 
 
+def _insert_doc(conn, name: str, text: str, source: str | None,
+                workspace: str) -> dict:
+    chunks = chunk_text(text)
+    src = source or name
+    row = conn.execute(
+        "INSERT INTO kb_docs(workspace_id, name, chunks, content, created_at) "
+        "VALUES (?, ?, ?, ?, ?) RETURNING id",
+        (workspace, name, len(chunks), text, utcnow_iso()),
+    ).fetchone()
+    doc_id = row[0]
+    for chunk in chunks:
+        conn.execute(
+            "INSERT INTO kb_chunks(workspace_id, doc_id, chunk_text, source) "
+            "VALUES (?, ?, ?, ?)",
+            (workspace, doc_id, chunk, src),
+        )
+    return {"id": doc_id, "name": name, "chunks": len(chunks)}
+
+
 def add_doc(name: str, text: str, source: str | None = None,
             workspace: str = "local") -> dict:
     """Store a doc and its chunks. Returns {id, name, chunks}."""
-    chunks = chunk_text(text)
-    src = source or name
     with connect() as conn:
-        # RETURNING id (not cursor.lastrowid) — works on SQLite and
-        # Postgres alike.
-        row = conn.execute(
-            "INSERT INTO kb_docs(workspace_id, name, chunks, created_at) "
-            "VALUES (?, ?, ?, ?) RETURNING id",
-            (workspace, name, len(chunks), utcnow_iso()),
-        ).fetchone()
-        doc_id = row[0]
-        for chunk in chunks:
-            conn.execute(
-                "INSERT INTO kb_chunks(workspace_id, doc_id, chunk_text, source) "
-                "VALUES (?, ?, ?, ?)",
-                (workspace, doc_id, chunk, src),
-            )
-    return {"id": doc_id, "name": name, "chunks": len(chunks)}
+        return _insert_doc(conn, name, text, source, workspace)
 
 
 def delete_doc(doc_id: int, workspace: str = "local") -> bool:
@@ -154,24 +157,40 @@ def seed_kb(workspace: str = "local") -> None:
 
 
 def reindex(workspace: str = "local") -> list[dict]:
-    """Rebuild the index from backend/data/ (*.txt/*.md) + uploads.
+    """Rebuild this workspace's chunks from its stored documents.
 
-    Deletes all docs/chunks and re-adds every .txt/.md file found under
-    data/ (including data/uploads/).
+    The database is the source of truth: Vercel's function bundle is
+    read-only, and scanning the filesystem would mix other workspaces'
+    uploads into this one. Legacy rows without `content` are rebuilt from
+    their existing chunks once, then stored back.
     """
     with connect() as conn:
-        conn.execute("DELETE FROM kb_chunks WHERE workspace_id=?", (workspace,))
-        conn.execute("DELETE FROM kb_docs WHERE workspace_id=?", (workspace,))
-    docs = []
-    if settings.data_dir.exists():
-        files = sorted(settings.data_dir.rglob("*.txt")) + sorted(
-            settings.data_dir.rglob("*.md")
+        rows = conn.execute(
+            "SELECT id, name, content FROM kb_docs "
+            "WHERE workspace_id=? ORDER BY id",
+            (workspace,),
+        ).fetchall()
+        pending: list[tuple[str, str]] = []
+        for row in rows:
+            content = row["content"] or ""
+            if not content:
+                chunks = conn.execute(
+                    "SELECT chunk_text FROM kb_chunks "
+                    "WHERE workspace_id=? AND doc_id=? ORDER BY id",
+                    (workspace, row["id"]),
+                ).fetchall()
+                content = "\n\n".join(
+                    c["chunk_text"] for c in chunks if c["chunk_text"]
+                )
+            if content.strip():
+                pending.append((row["name"], content))
+        conn.execute(
+            "DELETE FROM kb_chunks WHERE workspace_id=?", (workspace,)
         )
-        for path in files:
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
-                continue
-            if text.strip():
-                docs.append(add_doc(path.name, text, source=path.name, workspace=workspace))
-    return docs
+        conn.execute(
+            "DELETE FROM kb_docs WHERE workspace_id=?", (workspace,)
+        )
+        return [
+            _insert_doc(conn, name, content, name, workspace)
+            for name, content in pending
+        ]

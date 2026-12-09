@@ -695,10 +695,9 @@ async def upload_kb(file: UploadFile = File(...),
         raise HTTPException(status_code=400, detail="file must be UTF-8 text")
     if not text.strip():
         raise HTTPException(status_code=400, detail="file is empty")
-    # Persist the file so /api/kb/reindex can rebuild from it later.
-    folder = settings.uploads_dir / workspace
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / name).write_text(text, encoding="utf-8")
+    # The database is the source of truth. Vercel's function bundle is
+    # read-only, so do not persist uploads to the filesystem; Re-index
+    # rebuilds from kb_docs.content for this workspace only.
     doc = kb.add_doc(name, text, source=name, workspace=workspace)
     return {"id": doc["id"], "name": doc["name"], "chunks": doc["chunks"]}
 

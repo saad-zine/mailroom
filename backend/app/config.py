@@ -96,8 +96,6 @@ class Settings:
         # paths below resolve to them.
         _materialize_gmail_files()
         self.base_dir = BASE_DIR
-        self.data_dir = BASE_DIR / "data"
-        self.uploads_dir = BASE_DIR / "data" / "uploads"
         self.db_path = _db_path()
         self.checkpoints_path = _checkpoints_path()
         self.groq_api_key = os.environ.get("GROQ_API_KEY", "").strip()

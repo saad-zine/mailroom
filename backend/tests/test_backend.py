@@ -126,6 +126,47 @@ def test_kb_upload_and_retrieve_returns_seed_content(client):
     assert any(d["name"] == "support-note.txt" for d in docs)
 
 
+def test_kb_reindex_works_from_stored_text(client):
+    # Re-index must rebuild from the database, not the filesystem: Vercel's
+    # function bundle is read-only and a filesystem scan could pull in other
+    # workspaces' uploads.
+    resp = client.post("/api/kb/reindex")
+    assert resp.status_code == 200, resp.text
+    docs = client.get("/api/kb").json()["docs"]
+    assert any(d["name"] == "support-note.txt" for d in docs), docs
+    hits = kb.retrieve("refund window thirty days zebra")
+    assert any("Zebra support note" in h["chunk"] for h in hits), hits
+
+
+def test_kb_reindex_is_workspace_isolated():
+    workspace_a = "__kb_iso_a__"
+    workspace_b = "__kb_iso_b__"
+    kb.add_doc(
+        "private-a.txt",
+        "zqxprivate only workspace A should ever retrieve this.",
+        workspace=workspace_a,
+    )
+    kb.add_doc(
+        "private-b.txt",
+        "zqxprivate B document stays in workspace B.",
+        workspace=workspace_b,
+    )
+    try:
+        rebuilt_b = kb.reindex(workspace_b)
+        assert [d["name"] for d in rebuilt_b] == ["private-b.txt"]
+        assert kb.retrieve("zqxprivate", workspace=workspace_a), \
+            "re-indexing B must not remove A's document"
+        # A's private text must not leak into B.
+        assert not any(
+            "workspace A" in hit["chunk"]
+            for hit in kb.retrieve("zqxprivate", workspace=workspace_b)
+        )
+    finally:
+        for workspace in (workspace_a, workspace_b):
+            for doc in kb.list_docs(workspace):
+                kb.delete_doc(doc["id"], workspace)
+
+
 def test_kb_delete_removes_doc_and_chunks(client):
     # Regression: deleting the doc before its chunks hit the FK and
     # returned 500, so the Knowledge page's Delete button never worked.

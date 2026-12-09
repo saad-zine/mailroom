@@ -6,6 +6,7 @@ development and tests use a single 'local' workspace so the existing demo
 keeps working.
 """
 import hmac
+import os
 
 import jwt
 from fastapi import HTTPException, Request
@@ -85,6 +86,12 @@ def current_workspace(request: Request) -> str:
 def require_cron_secret(request: Request) -> None:
     """Vercel Cron sends Authorization: Bearer $CRON_SECRET automatically."""
     if not settings.cron_secret:
+        # Local dev may run without it. A hosted deployment must not expose
+        # an unauthenticated endpoint that spends the operator's Groq quota.
+        if os.environ.get("VERCEL"):
+            raise HTTPException(
+                status_code=503,
+                detail="CRON_SECRET is not set on this deployment")
         return
     header = request.headers.get("Authorization", "")
     expected = f"Bearer {settings.cron_secret}"
